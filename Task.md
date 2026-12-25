@@ -2,10 +2,15 @@ You are an expert Rust systems, Vulkan graphics, and cross-platform Android/Wind
 
 STEP 0 — MANDATORY `cinnabar-mc` REPOSITORY INSPECTION FIRST:
 Before writing `Cargo.toml` or any Rust source file, clone or fetch the `cinnabar-mc` repositories into `/tmp/cinnabar-ref` (or query them via `git clone --depth 1` / GitHub API):
-- `https://github.com`
-- `https://github.com`
-- `https://github.com`
-- `https://github.com`
+- `https://github.com/bedrock-crustaceans/bedrock-rs`
+- `https://github.com/cinnabar-mc/cinnabar`
+- `https://github.com/rust-mobile/cargo-apk`
+- `https://github.com/LimoniteMC/limonite-client`
+- `https://github.com/bbqsrc/cargo-ndk`
+- `https://github.com/Mojang/bedrock-samples`
+- `https://github.com/cinnabar-mc/bedrock-net
+- `https://github.com/cinnabar-mc/protocolgen`
+- `https://github.com/cinnabar-mc/bedrock-net`
 
 Inspect their actual `Cargo.toml` files, crate names, feature flags, and Rust source modules so you reuse their exact working patterns and compatible dependency versions instead of guessing:
 1. Inspect how `cinnabar` implements its **first-launch Minecraft EULA prompt** and downloads/verifies Mojang's official `bedrock-samples` release `.zip` from `https://github.com` to extract textures, models, and biome colors without bundling any copyrighted Mojang assets.
