@@ -1,4 +1,6 @@
 //! Networking. NetherNet is the only game transport.
+pub mod session;
+pub mod service;
 
 use std::sync::LazyLock;
 use tokio::runtime::Runtime;

@@ -236,6 +236,11 @@ pub fn item(scene: &mut Scene, at: Vec3, age: f32, color: [u8; 3], physics: Opti
     cuboid(out, m, -half, half, look, |_, _| Vec2::splat(0.5));
 }
 
+/// Untextured box under an arbitrary transform.
+pub fn model_box(scene: &mut Scene, m: Mat4, lo: Vec3, hi: Vec3, look: Look) {
+    cuboid(scene.solid.entry(Texture::White).or_default(), m, lo, hi, look, |_, _| Vec2::splat(0.5));
+}
+
 impl Scene {
     pub fn line(&mut self, a: Vec3, b: Vec3, color: [u8; 4]) {
         let v = |p: Vec3| EVertex { pos: p.to_array(), uv: [0.5; 2], color, overlay: [0; 4], light: [255, 0, 255, 255] };
