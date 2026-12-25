@@ -8,7 +8,7 @@ Before writing `Cargo.toml` or any Rust source file, clone or fetch the `cinnaba
 - `https://github.com/LimoniteMC/limonite-client`
 - `https://github.com/bbqsrc/cargo-ndk`
 - `https://github.com/Mojang/bedrock-samples`
-- `https://github.com/cinnabar-mc/bedrock-net
+- `https://github.com/cinnabar-mc/bedrock-net`
 - `https://github.com/cinnabar-mc/protocolgen`
 - `https://github.com/cinnabar-mc/bedrock-net`
 
@@ -62,6 +62,12 @@ CORE ARCHITECTURE & REQUIREMENTS:
    - **Universal Resource Packs & In-Game Installer:** Dual-format **Bedrock (`manifest.json`) + Java (`pack.mcmeta`)** pack loader, `global_resource_packs.json`, and zero-restart in-game installer (Drag-and-Drop, Native File Picker, Modrinth Browser & URL Downloader, Folder Watcher) with 1-frame GPU atlas hot-swap, plus Bedrock Behavior Packs.
    - **In-Game Skin & Cape Switcher + Cross-Client Cosmetic Sync:** `64x32`, `64x64`, and `128x128` HD skins, Classic/Slim arms, static/animated capes, sending standard Bedrock `PlayerSkin` packets AND syncing XUID + SHA-256 hashes via the **RustBedrock Cosmetic Relay** so all RustBedrock players see each other's custom skins/capes on any server.
    - **Per-Server Anti-Cheat Profiles, Java `F3` & Chat QoL, NetherNet Multiplayer & Singleplayer LevelDB:** *Strict Anti-Cheat Safe* / *Vanilla Bedrock* / *Singleplayer* profiles, full `F3` debug overlay & combos (`F3+B/G/H/A/T/N/D/Q`), Java Inventory Ergonomics (`1–9`, `Q`, Shift-click, `F` offhand), Java Chat Upgrade (persistent history, Up/Down commands, Tab-complete, `[xN]` spam stacking, clickable links/coords), **NetherNet ONLY** multiplayer (Friends' worlds via Xbox Live Friend List, Featured Servers, `external_servers.txt`), singleplayer LevelDB worlds (`rusty-leveldb` + `nbtx`), and 20-TPS Bedrock physics/knockback.
+11. Custom App Icon Integration (`./icon.png` -> Windows `.exe`, Android `.apk`, & Window Titlebar):
+   - Read `./icon.png` from the repository root (generating a clean procedural fallback icon at build time only if `./icon.png` is missing so builds never fail).
+   - **Windows (`.exe`):** Use `winres` / `embed-resource` in `build.rs` (converting `icon.png` to multi-resolution `target/icon.ico` via the `image` crate) so the compiled `rustbedrock.exe` has the embedded desktop/taskbar icon, and set `winit::window::WindowAttributes::with_window_icon(...)` at runtime.
+   - **Android (`.apk`):** Resize `./icon.png` into all standard Android mipmap densities (`mipmap-mdpi/ic_launcher.png` 48x48, `mipmap-hdpi` 72x72, `mipmap-xhdpi` 96x96, `mipmap-xxhdpi` 144x144, `mipmap-xxxhdpi` 192x192, plus adaptive icon foreground) in `android/app/src/main/res/` and reference `@mipmap/ic_launcher` in `AndroidManifest.xml`.
+   - **In-Game UI:** Display `./icon.png` as the client emblem in the Launcher header, Main Menu, and `F3` / Mod Menu branding.
+12: Java-Style Multi-Key Chord & Shared-Key Keybind System (bind multi-key combos like Ctrl + R, Alt + B, or F3 + B to a single action, AND allow one single key like R or C to trigger multiple actions simultaneously without force-unbinding the other, with smart conflict badges and chord priority so F3 + B doesn't accidentally fire standalone B!).
 
 DELIVERABLES:
 1. After completing Step 0 (`cinnabar-mc` inspection), create `Cargo.toml` configured for Windows (`x86_64-pc-windows-msvc`) and Android (`aarch64-linux-android` cdylib `rustbedrock`) using `wgpu` (with Vulkan backend), `naga` (with `glsl-in` and `spv-out` features), `winit`, `android-activity`, `jni`, `ndk-context`, `rfd` (for Windows file dialogs), `glam`, `tokio`, `crossbeam-channel`, `rusty-leveldb`, `lz4_flex`, `zstd`, `flate2`, `sha2`, `egui`, `egui-wgpu`, `egui-winit`, `wasmi`, `zip`, `image`, `serde`, `serde_json`, `reqwest` with `rustls-tls`, `anyhow`, `bytemuck`, `env_logger`, `log`, `android_logger`, plus the exact `cinnabar-mc` git crates verified in Step 0 (with clean modular traits if any revision needs adaptation).
