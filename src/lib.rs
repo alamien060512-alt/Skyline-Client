@@ -8,6 +8,7 @@ pub mod net;
 pub mod packs;
 pub mod physics;
 pub mod qol;
+pub mod render;
 pub mod replay;
 pub mod schematics;
 pub mod storage;
