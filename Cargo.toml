@@ -1,0 +1,125 @@
+[package]
+name = "rustbedrock"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "RustBedrock - a Minecraft Bedrock compatible launcher and client for Windows and Android"
+default-run = "rustbedrock"
+publish = false
+
+[lib]
+name = "rustbedrock"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "rustbedrock"
+path = "src/main.rs"
+
+[dependencies]
+# --- cinnabar-mc networking stack (revisions verified against bedrock-net's own manifest) ---
+bedrock-client = { git = "https://github.com/cinnabar-mc/bedrock-net", rev = "9126e2b46a8987ad20889e535eb98850d869109d" }
+bedrock-client-tokio = { git = "https://github.com/cinnabar-mc/bedrock-net", rev = "9126e2b46a8987ad20889e535eb98850d869109d", features = ["nethernet"] }
+bedrock-net = { git = "https://github.com/cinnabar-mc/bedrock-net", rev = "9126e2b46a8987ad20889e535eb98850d869109d", features = ["login", "messaging"] }
+bedrock-packs = { git = "https://github.com/cinnabar-mc/bedrock-net", rev = "9126e2b46a8987ad20889e535eb98850d869109d" }
+bedrock-protocol = { package = "bedrock-protocol-contract-1-26-60", git = "https://github.com/cinnabar-mc/protocolgen", rev = "9eed056998235e4c01e0f3befabed651021dea77" }
+bedrock-services = { git = "https://github.com/cinnabar-mc/bedrock-services", rev = "daf43f5f16f18e2e751a28c7842c59ae76b389c7", features = ["signaling-tokio"] }
+nethernet-tokio = { git = "https://github.com/cinnabar-mc/nethernet", rev = "22bd8877a1a75de41701c817309a25f9b0c707c6" }
+bedrock_auth = { git = "https://github.com/bedrock-crustaceans/bedrock-rs", rev = "ab7bb9521af078d4094c86da8b127d5f53cf0d31" }
+p384 = { version = "0.14", default-features = false, features = ["std", "ecdsa", "ecdh", "pkcs8"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+
+# --- rendering / windowing / ui ---
+wgpu = { version = "30.0", default-features = false, features = ["std", "parking_lot", "vulkan", "gles", "wgsl", "spirv"] }
+naga = { version = "30.0", features = ["glsl-in", "wgsl-in", "spv-out"] }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+egui = { version = "0.38.1", default-features = false, features = ["default_fonts", "serde"] }
+egui-wgpu = { version = "0.38.1", default-features = false }
+egui-winit = { version = "0.38.1", default-features = false, features = ["links"] }
+glam = { version = "0.33", features = ["bytemuck", "serde"] }
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+
+# --- storage / formats ---
+rusty-leveldb = "4.0"
+nbtx = "3.0.1"
+byteorder = "1.5"
+lz4_flex = "0.14"
+zstd = { version = "0.14", features = ["zstdmt"] }
+flate2 = "1.1"
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "ico"] }
+sha2 = "0.11"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+# --- runtime ---
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "fs"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream", "http2", "query"] }
+futures-util = "0.3"
+crossbeam-channel = "0.5"
+parking_lot = "0.12"
+wasmi = "2.0"
+bytes = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+rand = "0.10"
+zeroize = "1"
+anyhow = "1"
+log = "0.4"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+env_logger = "0.11"
+rfd = "0.17"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+discord-rich-presence = "1.2"
+winreg = "0.56"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }
+android_logger = "0.15"
+jni = "0.21"
+ndk-context = "0.1"
+
+[build-dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+wat = "1"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Cargo applies patches only from the application root, so bedrock-net's RTC fork is repeated here.
+[patch.crates-io]
+rtc = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-crypto = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-datachannel = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-dtls = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-ice = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-interceptor = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-media = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-mdns = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-rtcp = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-rtp = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-sctp = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-sdp = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-shared = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-srtp = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-stun = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
+rtc-turn = { git = "https://github.com/cinnabar-mc/rtc", rev = "96e92b5ffddd5d0492fd1948ce9a61657f2786df" }
