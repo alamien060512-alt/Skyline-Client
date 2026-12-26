@@ -1,0 +1,290 @@
+use bevy::prelude::IntoScheduleConfigs;
+use bevy::render::render_resource::ShaderType;
+use render_scene::chunk::{
+    biome_record_byte_len, biome_record_is_fallback, chunk_origin, pending_upload_byte_len,
+};
+use render_scene::visibility_diagnostics::hash_f32_words;
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
+    ops::Range,
+    sync::{
+        Arc, Mutex,
+        mpsc::{Receiver, SyncSender, sync_channel},
+    },
+    time::Duration,
+};
+use web_time::Instant;
+
+use assets::{Material, ModelTemplate, RuntimeAssets, TextureArray, TextureRef};
+#[cfg(test)]
+use bevy::prelude::{
+    Assets, Camera, Image, Mat3, MinimalPlugins, Mut, Quat, Shader, Transform, TransformPlugin,
+    UVec4, Vec3A,
+};
+use bevy::{
+    asset::{AssetId, load_internal_asset},
+    core_pipeline::core_3d::{
+        CORE_3D_DEPTH_FORMAT, Opaque3d, Opaque3dBatchSetKey, Opaque3dBinKey, Transparent3d,
+    },
+    ecs::{
+        query::ROQueryItem,
+        system::{
+            SystemParam, SystemParamItem,
+            lifetimeless::{Read, SRes},
+        },
+    },
+    mesh::Mesh,
+    prelude::{
+        App, BevyError, Camera3d, Changed, Color, Commands, Component, Entity, ExtractSchedule,
+        FromWorld, GlobalTransform, InheritedVisibility, Last, Local, Mat4, Msaa, ParamSet, Plugin,
+        Query, RemovedComponents, Res, ResMut, Resource, Result, Schedule, SubApp, SystemSet, Time,
+        Update, Vec3, Visibility, With, World, default,
+    },
+    render::{
+        Render, RenderApp, RenderStartup, RenderSystems,
+        camera::ExtractedCamera,
+        extract_resource::ExtractResourcePlugin,
+        render_phase::{
+            AddRenderCommand, BinnedRenderPhaseType, DrawFunctions, InputUniformIndex, PhaseItem,
+            PhaseItemExtraIndex, RenderCommand, RenderCommandResult, SetItemPipeline,
+            TrackedRenderPass, ViewBinnedRenderPhases, ViewRangefinder3d, ViewSortedRenderPhases,
+        },
+        render_resource::{
+            AddressMode, BindGroup, BindGroupEntry, BindGroupLayoutDescriptor,
+            BindGroupLayoutEntry, BindingResource, BindingType, BlendState, Buffer,
+            BufferBindingType, BufferDescriptor, BufferId, BufferInitDescriptor, BufferUsages,
+            Canonical, ColorTargetState, ColorWrites, CommandEncoderDescriptor, CompareFunction,
+            DepthStencilState, DownlevelFlags, DrawIndexedIndirectArgs, Extent3d, FragmentState,
+            IndexFormat, Origin3d, PipelineCache, PrimitiveState, RenderPipeline,
+            RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages,
+            Specializer, SpecializerKey, TexelCopyBufferLayout, TexelCopyTextureInfo, Texture,
+            TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType, TextureUsages,
+            TextureView, TextureViewDescriptor, TextureViewDimension, Variants, VertexState,
+            WgpuFeatures,
+        },
+        renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice, RenderQueue},
+        settings::Backends,
+        sync_world::MainEntity,
+        view::{
+            ExtractedView, RenderVisibleEntities, ViewTarget, ViewUniform, ViewUniformOffset,
+            ViewUniforms, window::ExtractedWindow,
+        },
+    },
+};
+use meshing::{ChunkBiomeTintIdentity, CubeQuadLayout, Face};
+#[cfg(test)]
+use render_api::apple_gpu_identity;
+use render_api::{PublicationPermit, PublicationPermitStage, PublicationServiceConfig};
+use world::SubChunkKey;
+
+use render_model::{
+    ExtractedCameraIdentity, GraphicsAdapterMetadata, ModelWorkloadCount, OpaqueDrawMode,
+};
+use {
+    crate::{
+        PackedLiquidQuad, PackedModelDrawRef, PackedModelRef, PackedQuad, PackedQuadLighting,
+        atmosphere_render::{AtmosphereGpu, install_atmosphere},
+    },
+    render_scene::{
+        RuntimeStage, VisibilityDiagnosticsInput,
+        visibility_diagnostics::{
+            ActiveVisibilityFrameProbe, ExtractedCameraIdentityTracker, VisibilityCompletionFence,
+            VisibilityFrameProbe,
+        },
+    },
+};
+
+pub(crate) mod blocks;
+mod bounds;
+mod constants;
+mod draw;
+mod extract;
+mod gpu;
+mod gpu_cull;
+mod markers;
+#[cfg(test)]
+pub(crate) use gpu_cull::app_tests::noop_render_plugin;
+pub(crate) use gpu_cull::direct::terrain_pass_draws_color;
+pub(crate) use gpu_cull::{GpuCullLateLabel, admit_depth_sampling};
+
+pub(crate) mod pipeline;
+pub use pipeline::layouts::{minimum_vertex_storage_buffers, required_vertex_storage_buffers};
+mod coverage;
+pub(crate) mod plugin;
+mod presentation;
+#[cfg(feature = "publication-test-support")]
+mod publication_test_support;
+mod queue;
+mod recovery;
+pub use recovery::terrain_uploads_complete;
+pub(crate) mod shaderpack_sources;
+pub(crate) use coverage::TerrainCoverage;
+
+use render_scene::chunk::texture_reload::ChunkTextureReload;
+pub(crate) mod transparent;
+mod visibility;
+
+use constants::{
+    BIOME_TINT_SHADER_HANDLE, BIOME_WORD_BYTES, CHUNK_BINDINGS_SHADER_HANDLE, CHUNK_ORIGIN_BYTES,
+    CHUNK_SHADER_HANDLE, FALLBACK_BIOME_RECORD, FALLBACK_BIOME_WORDS, GEOMETRY_STREAM_WORD_BYTES,
+    INDEXED_INDIRECT_BYTES, LIQUID_SHADER_HANDLE, MODEL_SHADER_HANDLE, PACKED_LIQUID_QUAD_BYTES,
+    PACKED_MODEL_DRAW_REF_BYTES, PACKED_MODEL_REF_BYTES, PACKED_QUAD_BYTES,
+    PACKED_QUAD_LIGHTING_BYTES, STATIC_QUAD_INDICES, TINT_BAKE_SHADER_HANDLE,
+    TRANSPARENT_REFS_BINDING, TRANSPARENT_SHADER_HANDLE,
+};
+use gpu::arena::buffers::create_indirect_buffer;
+#[cfg(test)]
+use gpu::arena::release_origin;
+use gpu::arena::{
+    ArenaLimits, ChunkGpuArena, ChunkGpuUploadStats, FreeRanges, GpuUpdateCandidate,
+    GpuUpdateFairness, ResidentAllocations, allocate_origin, allocate_quad_range,
+    arena_limits_from_device_limits, checked_geometry_range, chunk_tint_identity_is_active,
+    commit_fresh_chunk_ranges, create_storage_buffer, init_chunk_gpu_arena,
+    plan_fresh_chunk_ranges, plan_gpu_chunk_updates, plan_origin_allocation,
+    release_completed_transparent_retirements, release_quad_range,
+};
+pub use gpu::bind_groups::ChunkTextureUploadStats;
+#[cfg(test)]
+use gpu::bind_groups::{
+    BiomeTintGpu, bind_group_needs_rebuild, biome_tint_bind_group_needs_rebuild,
+    biome_tint_gpu_buffer_needs_rebuild, chunk_sampler_descriptor, pack_linear_rgb10,
+    prepare_biome_tint_entries,
+};
+use gpu::bind_groups::{
+    ChunkBindGroupBuffers, ChunkGpuAnimationClock, ChunkGpuBiomeTints, ChunkGpuTextureAssets,
+    init_chunk_gpu_animation_clock, prepare_chunk_animation_clock, prepare_chunk_bind_group,
+    prepare_chunk_biome_tints, prepare_chunk_texture_assets,
+};
+use gpu::layout::{
+    ARENA_MIGRATION_FRAME_BYTES, ArenaGrowthPlan, ArenaMigration, ArenaRequiredLengths,
+    ArenaStream, GeometryStreamCounts, GpuUploadReservation, SHARED_GEOMETRY_ALIGNMENT_WORDS,
+    TerrainUploadQueue, TerrainUploads, account_chunk_gpu_uploads, advance_arena_migration,
+    arena_capacities, begin_arena_migration, begin_arena_migration_or_minimum, buffer_byte_len,
+    checked_align_up, first_arena_growth, round_arena_capacity, write_geometry_stream_words,
+};
+#[cfg(test)]
+use gpu::layout::{ArenaGrowthError, plan_arena_growth};
+#[cfg(test)]
+use gpu::types::direct_stream_addresses;
+use gpu::types::{
+    ArenaAllocation, ChunkDepthLiquidIndirectBatches, ChunkDrawMode, ChunkIndirectBatch,
+    ChunkIndirectBatches, ChunkModelIndirectBatches, GpuChunkAllocation, GpuChunkOrigin,
+    MODEL_INDEX_COUNT, QueueFrameProbeParams, RetiredArenaAllocation, cube_draw_base,
+    cube_stream_drawable, cutout_indirect_command, depth_liquid_direct_draw_command,
+    depth_liquid_mdi_draw_command, diagnostic_draw_mode, direct_draws_required,
+    extracted_camera_identity, gpu_chunk_origin, metadata_base_vertex, model_direct_draw_command,
+    model_mdi_draw_command, opaque_allocation_is_drawable, select_chunk_draw_mode,
+    solid_indirect_commands, stamp_liquid_metadata_index, summarize_model_workload,
+    transparent_liquid_direct_draw_command, transparent_model_direct_draw_command,
+};
+#[cfg(test)]
+use gpu::types::{StreamAddresses, cube_lighting_record_address, mdi_stream_addresses};
+#[cfg(test)]
+use gpu::upload::model_validation::validate_partitioned_model_streams;
+#[cfg(test)]
+use gpu::upload::{
+    absolutize_model_lighting_bases, absolutize_partitioned_model_draw_refs,
+    chunk_instance_upload_byte_len, packed_lighting_records,
+};
+use gpu::upload::{
+    liquid_quad_centroid, prepare_gpu_chunks, transparent_allocation_matches,
+    transparent_model_allocation_matches,
+};
+use pipeline::commands::{
+    DrawChunkCommands, DrawChunkIndirectCommands, DrawDepthLiquidCommands,
+    DrawDepthLiquidIndirectCommands, DrawModelCommands, DrawModelIndirectCommands,
+    DrawTransparentLiquidCommands, DrawTransparentLiquidDirectCommands,
+    DrawTransparentLiquidIndirectCommands, DrawTransparentModelCommands, OpaqueChunkViewQuery,
+    drawable_allocation_identity, front_to_back_cube_entities,
+    prepare_depth_liquid_indirect_batch_draws, prepare_indirect_batch_draws,
+    prepare_model_indirect_batch_draws, record_visibility_direct_submission,
+    record_visibility_mdi_submissions, sorted_visible_entities,
+    upload_indirect_commands_if_changed,
+};
+#[cfg(test)]
+use pipeline::commands::{
+    DrawPackedChunksIndirect, indirect_batch_draw_args, reserve_indirect_commands,
+};
+use pipeline::layouts::{ChunkPipeline, ChunkPipelineKey};
+use plugin::ChunkEntities;
+pub use plugin::ChunkRenderPlugin;
+use presentation::frame_probe::{
+    ActiveFrameProbe, FrameAllocationIdentity, FrameInstanceIdentity, FrameProbe, FrameProbeScope,
+    submit_presented_frame_probe,
+};
+#[cfg(feature = "publication-test-support")]
+pub use publication_test_support::{
+    PublicationRenderTerminalSnapshot, publication_noop_render_plugin,
+    publication_render_terminal_snapshot, publication_terrain_draws, settle_publication_noop_frame,
+};
+use queue::{apply_chunk_render_queue, update_chunk_animation_clock};
+use render_scene::chunk::api::ChunkUploadBudget;
+use render_scene::chunk::api::{
+    ChunkGpuRemovalQueue, CompletedFrameProbe, PendingGpuRemoval, PublicationPermitSlot,
+};
+#[cfg(test)]
+use render_scene::chunk::api::{
+    DEFAULT_PRESENTED_FRAME_ACK_CAPACITY, DEFAULT_ZERO_BYTE_OPERATIONS_PER_FRAME,
+    FrameCompletionEvidence,
+};
+use render_scene::chunk::biome_tints::ChunkBiomeTintResourceIdentity;
+use render_scene::chunk::biome_tints::ChunkBiomeTints;
+#[cfg(feature = "publication-test-support")]
+pub use visibility::benchmark::ChunkVisibilityBenchmark;
+
+use render_scene::chunk::textures::{ChunkAnimationClock, ChunkTextureAssets, TexturePageBinding};
+use transparent::face_metric::{FaceOrderClass, TransparentFaceMetric};
+use transparent::model::{
+    TransparentModelAddressIdentity, TransparentModelAllocationIdentity,
+    TransparentModelResidentChanges, TransparentModelSortCandidate, TransparentModelSortKey,
+    TransparentModelSortRuntime, TransparentUploadBudget, clear_active_transparent_metrics,
+    fail_closed_transparent_sort_key_error, has_transparent_model_streams,
+    prepare_transparent_model_sorts, sort_transparent_model_candidates,
+    transparent_model_draw_candidate, transparent_model_phase_distance,
+    transparent_request_to_commit_latency,
+};
+#[cfg(test)]
+use transparent::model::{
+    TransparentModelCandidateCache, TransparentModelSortBatch, TransparentModelSortWork,
+    TransparentModelStagedSort, TransparentModelWorkerResult,
+    take_transparent_model_upload_batches, transparent_model_subchunk_center,
+};
+use transparent::planar::liquid_quads_are_order_independent;
+use transparent::residents::{TransparentLiquidResidents, select_sorted_residents};
+#[cfg(test)]
+use transparent::retirement::transparent_retirement_can_arm;
+use transparent::retirement::{
+    TransparentPresentationFence, TransparentRetirementBudget, TransparentRetirementFence,
+    arm_transparent_retirements, record_encoded_transparent_generation,
+    record_gpu_completed_transparent_generation, transparent_allocation_is_exact,
+    transparent_resident_allocation_contains, transparent_snapshot_references_allocation,
+    transparent_snapshot_references_resident_allocation,
+};
+pub use transparent::sort::{
+    DEFAULT_TRANSPARENT_UPLOAD_REFS_PER_FRAME, MAX_TRANSPARENT_DRAW_REFS, MAX_TRANSPARENT_VIEWS,
+    PackedTransparentDrawRef, TRANSPARENT_REF_BUFFER_BYTES, TRANSPARENT_REF_SLOT_BYTES,
+    TransparentAllocationIdentity, TransparentDrawArgs, TransparentOrderedSnapshot,
+    TransparentSortError, TransparentSortJobGate, TransparentSortResult, TransparentSortState,
+    TransparentUploadBatch, ViewSortGeneration, ViewSortKey, validate_transparent_sort_ref_count,
+};
+use transparent::sort::{
+    INITIAL_TRANSPARENT_SLOT_REFS, MAX_TRANSPARENT_RETIRED_ALLOCATIONS,
+    MAX_TRANSPARENT_RETIRED_BYTES, TransparentLiquidPhaseGroup, TransparentSortRuntime,
+    build_transparent_group, changed_ref_spans, ensure_transparent_ref_capacity,
+    plan_transparent_slot, prepare_transparent_sorts, transparent_draw_range_args,
+    transparent_indirect_args, transparent_ref_buffer, transparent_ref_offset,
+    transparent_snapshot_addresses_are_resident,
+};
+#[cfg(test)]
+use transparent::sort::{
+    TransparentGroupInput, TransparentLayoutBase, TransparentRefPatch, TransparentSortWork,
+    sort_group, transparent_draw_args, transparent_liquid_phase_groups,
+};
+use transparent::visible_order::{
+    VisibleModel, VisibleTransparentChunks, VisibleWater, each_visible_key,
+    install_visible_transparent_tracking, track_visible_transparent_chunks,
+};
+#[cfg(test)]
+mod tests;
+
+use render_scene::chunk::{ChunkStreamMask, DEFAULT_RENDER_QUEUE_BYTES};

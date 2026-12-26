@@ -1,0 +1,207 @@
+use protocol::WindowKind;
+use ui::UiPoint;
+
+use super::{HudGeometry, UiPresentationRuntime};
+use ui_screens::container_actions::InventoryCellHit;
+
+/// Which inventory screen is drawn.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum InventoryScreen {
+    Personal,
+    Workbench,
+    Storage(usize),
+    /// A container window other than chests and the workbench, with its cell count.
+    Window(WindowKind, usize),
+    Creative,
+    /// A book reader, editor or lectern page.
+    Book,
+}
+
+impl InventoryScreen {
+    pub fn of(ledger: &inventory::inventory_ledger::PlayerInventoryLedger) -> Self {
+        let cells = ledger.storage_slot_count();
+        match (ledger.window_kind(), cells) {
+            (Some(WindowKind::Storage), Some(count))
+                if ui_screens::container_kinds::supported_storage_slots(count) =>
+            {
+                Self::Storage(count)
+            }
+            (Some(WindowKind::Workbench), _) => Self::Workbench,
+            (Some(WindowKind::Storage) | None, _) => Self::Personal,
+            (Some(kind), cells) => Self::Window(kind, cells.unwrap_or(0)),
+        }
+    }
+
+    /// The screen for the runtime's state: creative mode swaps the personal
+    /// screen for the creative catalog.
+    pub fn of_runtime(
+        player_runtime: &player_state::PlayerState,
+        runtime: &crate::ui_runtime::UiRuntime,
+    ) -> Self {
+        if runtime.screen_state().book.is_some() {
+            return Self::Book;
+        }
+        let screen = Self::of(runtime.inventory_ledger(player_runtime));
+        let creative = player_runtime
+            .facts
+            .player_game_mode()
+            .is_some_and(|mode| mode == protocol::PlayerGameMode::Creative);
+        if screen == Self::Personal
+            && creative
+            && runtime
+                .inventory_ledger(player_runtime)
+                .creative_catalog()
+                .is_some()
+        {
+            Self::Creative
+        } else {
+            screen
+        }
+    }
+}
+
+impl UiPresentationRuntime {
+    pub fn inventory_gui_point(
+        &self,
+        point: UiPoint,
+        physical_size: [u32; 2],
+        dpi_scale: f32,
+    ) -> Option<[f32; 2]> {
+        let geometry = self.hud_geometry(physical_size, dpi_scale)?;
+        Some(gui_point(point, geometry, self.safe_area))
+    }
+
+    /// Where a GUI point lies in window-logical px: the inverse of [`Self::inventory_gui_point`].
+    pub fn inventory_window_point(
+        &self,
+        gui: [f32; 2],
+        physical_size: [u32; 2],
+        dpi_scale: f32,
+    ) -> Option<UiPoint> {
+        let geometry = self.hud_geometry(physical_size, dpi_scale)?;
+        UiPoint::new(
+            gui[0] * geometry.scale + self.safe_area.left(),
+            gui[1] * geometry.scale + self.safe_area.top(),
+        )
+        .ok()
+    }
+
+    /// The size in GUI px of the area container screens fill.
+    pub fn inventory_gui_size(&self, physical_size: [u32; 2], dpi_scale: f32) -> Option<[f32; 2]> {
+        self.hud_geometry(physical_size, dpi_scale)
+            .map(|geometry| [geometry.gui_width, geometry.gui_height])
+    }
+
+    /// The cells the open screen lets a pointer press, each with a GUI point that presses it,
+    /// minus those a player mod's overlay covers. A shown mod view hides the screen, so it
+    /// lists none.
+    pub fn inventory_screen_cells(&self) -> Vec<(InventoryCellHit, [f32; 2])> {
+        let mods = self.mod_ui();
+        if mods.mod_view_shown() {
+            return Vec::new();
+        }
+        let Some(frame) = self.engine_container_frame() else {
+            return Vec::new();
+        };
+        self.engine_container_cells()
+            .into_iter()
+            .filter(|(_, point)| !mods.mod_screens_own(engine_logical_point(frame, *point)))
+            .collect()
+    }
+
+    /// Where an engine-drawn container screen's GUI point lies in window-logical px, for
+    /// surfaces such as player mods' screens that work in window coordinates.
+    pub fn engine_container_logical_point(&self, gui: [f32; 2]) -> Option<[f32; 2]> {
+        self.engine_container_frame()
+            .map(|frame| engine_logical_point(frame, gui))
+    }
+
+    /// Whether a GUI point is on a text box of the drawn screen, such as a book's page or title.
+    pub fn inventory_text_hit(&self, gui: [f32; 2]) -> bool {
+        self.engine_container_frame().is_some_and(|frame| {
+            json_ui::hit_test(&frame.hits, gui.map(f64::from))
+                .is_some_and(|region| region.kind == json_ui::HitKind::EditBox)
+        })
+    }
+
+    /// What a press at a GUI point that reaches no slot does with the held stack: it drops
+    /// off every part of the open screen that takes presses, and an item grid may destroy it.
+    pub fn inventory_held_stack_press(
+        &self,
+        gui: [f32; 2],
+    ) -> Option<ui_screens::containers::presses::HeldStackPress> {
+        ui_screens::containers::presses::engine_held_stack_press(
+            self.engine_container_frame()?,
+            gui,
+        )
+    }
+
+    /// Whether a Shift-click at a GUI point deletes the slot's stack instead of moving it, as the
+    /// screen's slot mappings ask.
+    pub fn inventory_auto_place_destroys(&self, gui: [f32; 2]) -> bool {
+        self.engine_container_frame().is_some_and(|frame| {
+            ui_screens::containers::presses::engine_auto_place_destroys(frame, gui)
+        })
+    }
+}
+
+fn gui_point(point: UiPoint, geometry: HudGeometry, safe_area: ui::SafeArea) -> [f32; 2] {
+    [
+        (point.x() - safe_area.left()) / geometry.scale,
+        (point.y() - safe_area.top()) / geometry.scale,
+    ]
+}
+
+/// An engine frame's virtual (GUI) point in window-logical px.
+fn engine_logical_point(frame: &ui_engine::frame::EngineFrame, gui: [f32; 2]) -> [f32; 2] {
+    [
+        frame.origin[0] + gui[0] * frame.scale,
+        frame.origin[1] + gui[1] * frame.scale,
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ui::SafeArea;
+
+    #[test]
+    fn gui_points_leave_out_the_dpi_scale_and_safe_area() {
+        let safe = SafeArea::new(20.0, 10.0, 0.0, 0.0).unwrap();
+        let geometry = HudGeometry::new([1920, 1080], 2.0, safe, 2.0).unwrap();
+        let point = UiPoint::new(420.0, 210.0).unwrap();
+        assert_eq!(gui_point(point, geometry, safe), [400.0, 200.0]);
+    }
+
+    #[test]
+    fn admitted_server_menu_rows_choose_storage_instead_of_personal_inventory() {
+        use protocol::{
+            ContainerIdentity, ContainerOpenEvent, InventoryContentEvent, InventoryEvent,
+            NetworkItemStack,
+        };
+        let Some(protocol::OpenCells::Generic(lengths)) = WindowKind::Storage.open_cells() else {
+            panic!("storage cell contract");
+        };
+        for &count in lengths {
+            let mut ledger = inventory::inventory_ledger::PlayerInventoryLedger::default();
+            ledger.apply(&InventoryEvent::Open(ContainerOpenEvent {
+                container: ContainerIdentity::window(7),
+                window_type: protocol::WINDOW_TYPE_CONTAINER,
+                position: [0, 64, 0],
+                runtime_entity_id: -1,
+            }));
+            ledger.apply(&InventoryEvent::Content(InventoryContentEvent {
+                container: ContainerIdentity {
+                    slot_type: Some(protocol::CONTAINER_NAME_LEVEL_ENTITY),
+                    ..ContainerIdentity::window(7)
+                },
+                slots: vec![NetworkItemStack::empty(); count].into(),
+                storage_item: NetworkItemStack::empty(),
+            }));
+            assert_eq!(
+                InventoryScreen::of(&ledger),
+                InventoryScreen::Storage(count)
+            );
+        }
+    }
+}
