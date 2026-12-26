@@ -19,6 +19,12 @@ use std::{
     sync::Arc,
 };
 
+/// Looks in `directory`, a `games/com.mojang` folder, before the known installs. Call it once, at
+/// launch.
+pub fn set_minecraft_dir(directory: &Path) {
+    locations::choose(directory);
+}
+
 /// The game-data folders of the Bedrock installs on this machine, for a player's own request to
 /// look in them. Only profile folder names are listed, never account files.
 pub fn game_data_roots() -> Vec<PathBuf> {

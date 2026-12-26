@@ -93,30 +93,35 @@ fn device_rejections_continue_across_adapters_and_apis_until_success_or_exhausti
 }
 
 #[test]
-fn discrete_vulkan_beats_integrated_or_software_dx12_and_dx12_breaks_ties_for_every_vendor() {
+fn a_discrete_gpu_beats_other_kinds_and_vulkan_breaks_ties_for_every_vendor() {
     for kind in [wgpu::DeviceType::IntegratedGpu, wgpu::DeviceType::Cpu] {
-        let mut adapters = vec![
-            candidate(Backend::Dx12, kind, 0),
-            candidate(Backend::Vulkan, wgpu::DeviceType::DiscreteGpu, 0),
-        ];
-        rank(
-            &mut adapters,
-            Platform::Windows,
-            wgpu::PowerPreference::HighPerformance,
-        );
-        assert_eq!(adapters[0].backend, Backend::Vulkan);
+        for [other, discrete] in [
+            [Backend::Dx12, Backend::Vulkan],
+            [Backend::Vulkan, Backend::Dx12],
+        ] {
+            let mut adapters = vec![
+                candidate(other, kind, 0),
+                candidate(discrete, wgpu::DeviceType::DiscreteGpu, 0),
+            ];
+            rank(
+                &mut adapters,
+                Platform::Windows,
+                wgpu::PowerPreference::HighPerformance,
+            );
+            assert_eq!(adapters[0].backend, discrete);
+        }
     }
     for vendor in [NVIDIA_PCI_VENDOR, 0x1002, INTEL_PCI_VENDOR] {
         let mut adapters = vec![
-            candidate(Backend::Vulkan, wgpu::DeviceType::DiscreteGpu, vendor),
             candidate(Backend::Dx12, wgpu::DeviceType::DiscreteGpu, vendor),
+            candidate(Backend::Vulkan, wgpu::DeviceType::DiscreteGpu, vendor),
         ];
         rank(
             &mut adapters,
             Platform::Windows,
             wgpu::PowerPreference::HighPerformance,
         );
-        assert_eq!(adapters[0].backend, Backend::Dx12, "{vendor:#x}");
+        assert_eq!(adapters[0].backend, Backend::Vulkan, "{vendor:#x}");
     }
     let mut adapters: Vec<_> = [
         wgpu::DeviceType::Cpu,
@@ -207,7 +212,7 @@ const SKIPPED: &str = "; skipped test GPU ";
 fn auto_prefers_unflagged_intel_apis_then_flagged_hardware_then_software() {
     let integrated = wgpu::DeviceType::IntegratedGpu;
     for (vulkan, dx12, expected, used, skipped) in [
-        ("101.3430", "31.0.101.3430", Backend::Dx12, None, None),
+        ("101.3430", "31.0.101.3430", Backend::Vulkan, None, None),
         (
             "101.3429",
             "31.0.101.3429",
@@ -225,9 +230,9 @@ fn auto_prefers_unflagged_intel_apis_then_flagged_hardware_then_software() {
         (
             "101.2111",
             "30.0.101.2111",
-            Backend::Dx12,
-            Some("(Dx12)"),
+            Backend::Vulkan,
             Some("(Vulkan)"),
+            Some("(Dx12)"),
         ),
     ] {
         let hardware = || Vec::from(gpu(integrated, INTEL_PCI_VENDOR, vulkan, dx12));

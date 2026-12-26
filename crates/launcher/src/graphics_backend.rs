@@ -100,7 +100,7 @@ impl Platform {
     /// The platform subset of available APIs in default order.
     pub const fn backends(self) -> &'static [Backend] {
         match self {
-            Self::Windows => &[Backend::Dx12, Backend::Vulkan, Backend::Gl],
+            Self::Windows => &[Backend::Vulkan, Backend::Dx12, Backend::Gl],
             Self::Linux => &[Backend::Vulkan],
             Self::Android => &[Backend::Vulkan, Backend::Gl],
             Self::Macos | Self::Ios => &[Backend::Metal],

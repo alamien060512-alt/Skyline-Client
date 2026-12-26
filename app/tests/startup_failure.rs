@@ -8,10 +8,16 @@ mod fixture_client {
         pub struct ClientArgs {
             pub assets: Option<()>,
             pub replay: Option<()>,
+            pub profile: Option<String>,
+            pub minecraft_dir: Option<std::path::PathBuf>,
         }
         pub enum ParseOutcome {
             Help,
             Run(Box<ClientArgs>),
+        }
+        /// Never reached: the fixture's arguments name no profile.
+        pub unsafe fn use_profile(_: &str) -> anyhow::Result<()> {
+            unreachable!()
         }
         impl ClientArgs {
             /// Supplies valid arguments so the fixture reaches startup.
@@ -19,6 +25,8 @@ mod fixture_client {
                 Ok(ParseOutcome::Run(Box::new(Self {
                     assets: None,
                     replay: None,
+                    profile: None,
+                    minecraft_dir: None,
                 })))
             }
         }

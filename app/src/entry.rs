@@ -48,6 +48,15 @@ pub(crate) fn dispatch() {
     match ClientArgs::parse_env() {
         Ok(ParseOutcome::Help) => print!("{}", cinnabar::args::HELP),
         Ok(ParseOutcome::Run(args)) => {
+            if let Some(profile) = &args.profile {
+                // SAFETY: the client starts its threads after this, in `before_run`.
+                if let Err(error) = unsafe { cinnabar::args::use_profile(profile) } {
+                    fail(&error);
+                }
+            }
+            if let Some(directory) = &args.minecraft_dir {
+                launcher_host::minecraft_import::set_minecraft_dir(directory);
+            }
             // Before anything can start wgpu, which reads the variable this sets.
             #[cfg(windows)]
             lifecycle::dx12_shaders::persist_dx12_shaders();

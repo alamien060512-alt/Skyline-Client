@@ -1,7 +1,10 @@
 //! Known user-data roots; startup checks directory metadata without enumerating profiles.
 
 use launcher::install_layout::Platform;
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::OnceLock,
+};
 
 const MAX_PROFILES: usize = 32;
 
@@ -21,8 +24,27 @@ pub(super) struct Source {
     pub label: String,
 }
 
-/// Uses only documented environment paths, never inspecting installed game files.
+/// The folder `--minecraft-dir` named, set once at launch.
+static CHOSEN: OnceLock<PathBuf> = OnceLock::new();
+
+/// Adds a folder the player named at launch ahead of the known ones. Later calls do nothing.
+pub(super) fn choose(directory: &Path) {
+    let directory = std::path::absolute(directory).unwrap_or_else(|_| directory.to_owned());
+    let _ = CHOSEN.set(directory);
+}
+
+/// The chosen folder, then the documented ones, never inspecting installed game files.
 pub(super) fn current() -> Vec<Location> {
+    let chosen = CHOSEN.get().map(|path| Location {
+        path: path.clone(),
+        label: "Chosen folder".to_owned(),
+        profiles: false,
+    });
+    chosen.into_iter().chain(documented()).collect()
+}
+
+/// Uses only documented environment paths.
+fn documented() -> Vec<Location> {
     let home =
         std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
     let roaming = std::env::var_os("APPDATA").map(PathBuf::from);

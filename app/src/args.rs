@@ -1,5 +1,10 @@
 use std::{ffi::OsString, path::PathBuf};
 
+mod launch_uri;
+mod profile;
+
+pub use profile::use_profile;
+
 use launcher::replays::VideoFormat;
 use thiserror::Error;
 use ui::RenderMode;
@@ -13,10 +18,14 @@ cinnabar — ",
     launcher::product_name!(),
     ", a Minecraft: Bedrock Edition client
 
-Usage: cinnabar [OPTIONS] [PACK.mcpack|PACK.mcaddon|PACK.zip]...
+Usage: cinnabar [OPTIONS] [PACK.mcpack|PACK.mcaddon|PACK.zip|minecraft://connect?serverUrl=HOST&serverPort=PORT]...
 
 Options:
   --address <HOST:PORT>       Directly launch the Go core and join a server
+  --server <HOST[:PORT]>       Join a server; the port defaults to 19132
+  --port <PORT>                The port for --server
+  --profile <NAME>             Keep accounts, settings, packs and worlds separate under this name
+  --minecraft-dir <PATH>       A games/com.mojang folder to import from and read schematics in
   --socket-dir <PATH>          Override the platform runtime socket directory
   --import-pack <PATH>        Import an optional global resource pack
   --assets <PATH>              Compiled vanilla asset blob
@@ -25,6 +34,7 @@ Options:
   --display-name <NAME>        Offline display name (default: ",
     launcher::product_name!(),
     ")
+  --username <NAME>            Same as --display-name
   --acceptance-seconds <N>     Exit after N seconds and write metrics
   --metrics-out <PATH>         Deterministic JSON metrics output path
   --metrics-warmup-seconds <N> Exclude the first N timed-session seconds from frame metrics
@@ -52,6 +62,10 @@ pub struct ClientArgs {
     /// Optional upstream address for the fast direct-connect path. Without it
     /// (and without an explicit socket directory) the client opens the menu.
     pub address: Option<String>,
+    /// Separate user data for this launch; see [`use_profile`].
+    pub profile: Option<String>,
+    /// A `games/com.mojang` folder outside the known install locations.
+    pub minecraft_dir: Option<PathBuf>,
     pub socket_dir: PathBuf,
     pub socket_dir_explicit: bool,
     pub assets: Option<PathBuf>,
@@ -96,6 +110,8 @@ impl Default for ClientArgs {
     fn default() -> Self {
         Self {
             address: None,
+            profile: None,
+            minecraft_dir: None,
             socket_dir: PathBuf::from(".local/run"),
             socket_dir_explicit: false,
             assets: None,
@@ -169,6 +185,24 @@ pub enum ArgsError {
 
     #[error("--frame-cap must be an integer from 1 through 1000, got {0:?}")]
     InvalidFrameCap(String),
+
+    #[error("--server must be a host name or IP address with an optional port, got {0:?}")]
+    InvalidServer(String),
+
+    #[error("--port must be an integer from 1 through 65535, got {0:?}")]
+    InvalidPort(String),
+
+    #[error("--port needs --server")]
+    PortWithoutServer,
+
+    #[error("--address, --server and a minecraft: link cannot be combined")]
+    ConflictingServers,
+
+    #[error(
+        "--profile must be 1 to {max} letters, digits, '-' or '_', got {0:?}",
+        max = profile::MAX_NAME_LENGTH
+    )]
+    InvalidProfile(String),
 
     #[error("--gui-scale must be an integer from 1 through 4, got {0:?}")]
     InvalidGuiScale(String),
@@ -258,6 +292,16 @@ impl ClientArgs {
         Self::parse_from(std::env::args_os())
     }
 
+    /// Arguments for a `minecraft:` link another app opened this one with. Any app or page can send
+    /// one, so text the client cannot use, or that is not a link, opens the menu.
+    pub fn from_link(link: Option<String>) -> Self {
+        let link = link.filter(|link| launch_uri::is_launch_uri(link));
+        match Self::parse_from(std::iter::once(String::new()).chain(link)) {
+            Ok(ParseOutcome::Run(arguments)) => *arguments,
+            _ => Self::default(),
+        }
+    }
+
     pub fn parse_from<I, S>(arguments: I) -> Result<ParseOutcome, ArgsError>
     where
         I: IntoIterator<Item = S>,
@@ -266,6 +310,9 @@ impl ClientArgs {
         let mut arguments = arguments.into_iter().map(Into::into);
         let _program = arguments.next();
         let mut parsed = Self::default();
+        let mut server = None;
+        let mut port = None;
+        let mut link = None;
 
         while let Some(argument) = arguments.next() {
             match argument.to_str() {
@@ -300,6 +347,32 @@ impl ClientArgs {
                         return Err(ArgsError::MissingValue { flag: "--address" });
                     }
                     parsed.address = Some(value);
+                }
+                Some("--server") => {
+                    server = Some(text_value(&mut arguments, "--server")?);
+                }
+                Some("--port") => {
+                    let value = text_value(&mut arguments, "--port")?;
+                    port = Some(
+                        value
+                            .parse::<u16>()
+                            .ok()
+                            .filter(|&port| port != 0)
+                            .ok_or(ArgsError::InvalidPort(value))?,
+                    );
+                }
+                Some("--profile") => {
+                    let value = text_value(&mut arguments, "--profile")?;
+                    if !profile::valid_name(&value) {
+                        return Err(ArgsError::InvalidProfile(value));
+                    }
+                    parsed.profile = Some(value);
+                }
+                Some("--minecraft-dir") => {
+                    parsed.minecraft_dir = Some(PathBuf::from(next_value(
+                        &mut arguments,
+                        "--minecraft-dir",
+                    )?));
                 }
                 Some("--socket-dir") => {
                     parsed.socket_dir_explicit = true;
@@ -341,12 +414,8 @@ impl ClientArgs {
                             .ok_or_else(|| ArgsError::InvalidMetricsSampleSeconds(value.clone()))?,
                     );
                 }
-                Some("--display-name") => {
-                    let value = next_value(&mut arguments, "--display-name")?
-                        .into_string()
-                        .map_err(|_| ArgsError::InvalidUtf8 {
-                            flag: "--display-name",
-                        })?;
+                Some("--display-name" | "--username") => {
+                    let value = text_value(&mut arguments, "--display-name")?;
                     if value.is_empty() {
                         return Err(ArgsError::EmptyDisplayName);
                     }
@@ -449,11 +518,29 @@ impl ClientArgs {
                         .ok_or_else(|| ArgsError::InvalidFrameTimeCounter(value.clone()))?;
                     parsed.frame_time_counter_ms = Some((seconds * 1000.0).round() as u32);
                 }
+                Some(argument) if launch_uri::is_launch_uri(argument) => {
+                    if let launch_uri::LaunchUri::Connect(address) = launch_uri::parse(argument) {
+                        link = Some(address);
+                    }
+                }
                 _ if resource_pack::is_pack_import_path(std::path::Path::new(&argument)) => {
                     parsed.import_packs.push(PathBuf::from(argument));
                 }
                 _ => return Err(ArgsError::Unknown(argument)),
             }
+        }
+        let named = match (server, port) {
+            (Some(server), port) => Some(
+                launch_uri::server_address(&server, port)
+                    .ok_or(ArgsError::InvalidServer(server))?,
+            ),
+            (None, Some(_)) => return Err(ArgsError::PortWithoutServer),
+            (None, None) => None,
+        };
+        let mut addresses = [parsed.address.take(), named, link].into_iter().flatten();
+        parsed.address = addresses.next();
+        if addresses.next().is_some() {
+            return Err(ArgsError::ConflictingServers);
         }
         if parsed.shader_pack.is_some() {
             match parsed.render_mode {
@@ -492,6 +579,15 @@ where
     I: Iterator<Item = OsString>,
 {
     arguments.next().ok_or(ArgsError::MissingValue { flag })
+}
+
+fn text_value<I>(arguments: &mut I, flag: &'static str) -> Result<String, ArgsError>
+where
+    I: Iterator<Item = OsString>,
+{
+    next_value(arguments, flag)?
+        .into_string()
+        .map_err(|_| ArgsError::InvalidUtf8 { flag })
 }
 
 #[cfg(test)]

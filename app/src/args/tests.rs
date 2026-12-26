@@ -316,3 +316,79 @@ fn malformed_arguments_are_rejected() {
         Err(ArgsError::Unknown(_))
     ));
 }
+
+fn parse(arguments: &[&str]) -> Result<ClientArgs, ArgsError> {
+    match ClientArgs::parse_from(std::iter::once("client").chain(arguments.iter().copied()))? {
+        ParseOutcome::Run(args) => Ok(*args),
+        ParseOutcome::Help => panic!("expected run args"),
+    }
+}
+
+#[test]
+fn launcher_flags_name_a_server_player_and_folders() {
+    let args = parse(&[
+        "--server",
+        "play.example.net",
+        "--port",
+        "19140",
+        "--username",
+        "Steve",
+        "--profile",
+        "pvp-1",
+        "--minecraft-dir",
+        "games/com.mojang",
+    ])
+    .unwrap();
+    assert_eq!(args.address.as_deref(), Some("play.example.net:19140"));
+    assert_eq!(args.display_name, "Steve");
+    assert_eq!(args.profile.as_deref(), Some("pvp-1"));
+    assert_eq!(args.minecraft_dir, Some("games/com.mojang".into()));
+    assert!(args.connection_requested());
+    assert_eq!(
+        parse(&["--server", "10.0.0.1"]).unwrap().address.as_deref(),
+        Some("10.0.0.1:19132")
+    );
+}
+
+#[test]
+fn links_join_a_server_or_open_the_menu() {
+    let joined = parse(&["minecraft://connect?serverUrl=a.example&serverPort=2"]).unwrap();
+    assert_eq!(joined.address.as_deref(), Some("a.example:2"));
+    let menu = parse(&["minecraft://somethingElse"]).unwrap();
+    assert!(!menu.connection_requested());
+}
+
+#[test]
+fn conflicting_or_malformed_launcher_flags_are_errors() {
+    assert_eq!(parse(&["--port", "1"]), Err(ArgsError::PortWithoutServer));
+    assert_eq!(
+        parse(&["--server", "a", "--port", "0"]),
+        Err(ArgsError::InvalidPort("0".into()))
+    );
+    assert_eq!(
+        parse(&["--server", "a b"]),
+        Err(ArgsError::InvalidServer("a b".into()))
+    );
+    assert_eq!(
+        parse(&["--server", "a", "--address", "b:1"]),
+        Err(ArgsError::ConflictingServers)
+    );
+    for name in ["", "../x", "a/b", "a b"] {
+        assert_eq!(
+            parse(&["--profile", name]),
+            Err(ArgsError::InvalidProfile(name.into()))
+        );
+    }
+}
+
+#[test]
+fn a_link_from_another_app_joins_its_server_and_nothing_else() {
+    let link = |text: &str| ClientArgs::from_link(Some(text.to_owned()));
+    let join = link("minecraft://connect?serverUrl=play.example.net&serverPort=19140");
+    assert!(join.connection_requested());
+    assert_eq!(join.address.as_deref(), Some("play.example.net:19140"));
+    for text in ["minecraft://unknown", "--auto-fly", "example.net", ""] {
+        assert_eq!(link(text), ClientArgs::default(), "{text}");
+    }
+    assert_eq!(ClientArgs::from_link(None), ClientArgs::default());
+}

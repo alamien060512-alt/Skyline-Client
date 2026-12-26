@@ -14,10 +14,10 @@ fn adapter(vendor: u32, integrated: bool) -> Adapter {
 }
 
 #[test]
-fn windows_defaults_to_dx12_then_vulkan() {
+fn windows_defaults_to_vulkan_then_dx12() {
     assert_eq!(
         Platform::Windows.automatic_backends(),
-        [Backend::Dx12, Backend::Vulkan]
+        [Backend::Vulkan, Backend::Dx12]
     );
     assert_eq!(Platform::Linux.automatic_backends(), [Backend::Vulkan]);
     assert_eq!(
