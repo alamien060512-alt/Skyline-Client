@@ -20,6 +20,7 @@ pub struct Terrain {
     /// Average colour per block's top face; drives LOD, minimap and item tint.
     pub colors: Arc<Vec<[u8; 3]>>,
     by_key: HashMap<String, u16>,
+    by_content: HashMap<u64, u16>,
     keys: HashMap<String, Vec<String>>,
     blocks: serde_json::Map<String, serde_json::Value>,
     max_layers: usize,
@@ -107,11 +108,13 @@ impl Terrain {
             faces: Arc::default(),
             colors: Arc::default(),
             by_key: HashMap::new(),
+            by_content: HashMap::new(),
             keys,
             blocks,
             max_layers,
         };
         t.extend(packs);
+        log::info!("{} block states use {} texture layers of {max_layers}", t.faces.len(), t.layers.len());
         t
     }
 
@@ -154,7 +157,7 @@ impl Terrain {
             return [0; 6];
         }
         const SIDES: [[&str; 2]; 6] = [["west", "side"], ["east", "side"], ["down", "down"], ["up", "up"], ["north", "side"], ["south", "side"]];
-        let entry = self.blocks.get(&name).or_else(|| self.blocks.get(&*def.name)).and_then(|b| b.get("textures")).cloned();
+        let entry = self.blocks.get(&name).or_else(|| self.blocks.get(&*def.name)).or_else(|| self.blocks.get(legacy_name(&name))).and_then(|b| b.get("textures")).cloned();
         let java = to_java(&def.to_ref()).0.replace("minecraft:", "");
         std::array::from_fn(|i| {
             let key = match &entry {
@@ -198,13 +201,39 @@ impl Terrain {
         Some(fit(img.0, self.res))
     }
 
+    /// Adds a layer, or reuses an identical one: many blocks share a texture and layers are scarce.
     fn push(&mut self, img: RgbaImage) -> u16 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        img.as_raw().hash(&mut h);
+        let hash = h.finish();
+        if let Some(l) = self.by_content.get(&hash).filter(|l| self.layers[usize::from(**l)] == img) {
+            return *l;
+        }
         if self.layers.len() >= self.max_layers {
             log::warn!("texture array is full ({} layers)", self.max_layers);
             return 0;
         }
         self.layers.push(img);
-        (self.layers.len() - 1) as u16
+        let layer = (self.layers.len() - 1) as u16;
+        self.by_content.insert(hash, layer);
+        layer
+    }
+}
+
+/// Names `blocks.json` still uses for blocks that were renamed since.
+fn legacy_name(name: &str) -> &str {
+    match name {
+        "grass_block" => "grass",
+        "sea_lantern" => "seaLantern",
+        "trip_wire" => "tripWire",
+        "iron_chain" => "chain",
+        "underwater_tnt" => "tnt",
+        "underwater_torch" => "torch",
+        "piston_arm_collision" => "pistonArmCollision",
+        "sticky_piston_arm_collision" => "stickyPistonArmCollision",
+        n if n.starts_with("colored_torch") => "torch",
+        n => n.strip_prefix("hard_").unwrap_or(n), // Education Edition glass
     }
 }
 

@@ -65,7 +65,6 @@ pub struct Shell {
     pub toggle_fullscreen: bool,
     pub quit: bool,
     pub vsync: bool,
-    pub show_keyboard: bool,
 }
 
 pub struct App {
@@ -343,8 +342,7 @@ impl App {
     fn publish_cosmetics(&self, s: crate::world::events::SkinData) {
         let (Some(r), Some(x)) = (self.relay(), self.xuid.clone()) else { return };
         crate::net::runtime().spawn(async move {
-            // The relay identifies players by XUID; it verifies ownership on its own terms.
-            if let Err(e) = r.publish(&x, "", &s).await {
+            if let Err(e) = r.publish(&x, &s).await {
                 log::warn!("cosmetic relay: {e:#}");
             }
         });
@@ -645,7 +643,6 @@ impl App {
             Action::Chat | Action::Command if !replay => {
                 g.chat.open = true;
                 g.chat.input = if a == Action::Command { "/".into() } else { String::new() };
-                self.shell.show_keyboard = true;
                 self.release_all();
             }
             Action::Inventory if !replay => {

@@ -4,10 +4,12 @@
 //! Nothing is contacted unless the user enters a relay URL. The protocol is plain HTTPS:
 //!
 //! * `PUT  {base}/v1/blobs/{sha256}`    PNG bytes (idempotent, content addressed)
-//! * `PUT  {base}/v1/players/{xuid}`    `{"skin": sha256, "cape": sha256|null, "slim": bool}` with
-//!   `Authorization: Bearer <multiplayer token>` so a relay can verify XUID ownership
+//! * `PUT  {base}/v1/players/{xuid}`    `{"skin": sha256, "cape": sha256|null, "slim": bool}`
 //! * `POST {base}/v1/players/query`     `{"xuids": [..]}` -> `{"players": {xuid: {...}}}`
 //! * `GET  {base}/v1/blobs/{sha256}`
+//!
+//! No account token is ever sent, because that would hand it to a third party. A relay therefore
+//! cannot tell who owns an XUID and should only be shared among people who trust each other.
 
 use crate::util::sha256_hex;
 use crate::world::events::SkinData;
@@ -48,7 +50,7 @@ impl Relay {
         Ok(Self { base: base.trim_end_matches('/').into(), cache })
     }
 
-    pub async fn publish(&self, xuid: &str, token: &str, skin: &SkinData) -> Result<Cosmetics> {
+    pub async fn publish(&self, xuid: &str, skin: &SkinData) -> Result<Cosmetics> {
         ensure!(xuid.bytes().all(|b| b.is_ascii_digit()) && !xuid.is_empty(), "invalid XUID");
         let body = png(skin.width, skin.height, &skin.rgba)?;
         let mut c = Cosmetics { skin: sha256_hex(&body), cape: None, slim: skin.slim };
@@ -59,7 +61,7 @@ impl Relay {
             self.put_blob(&hash, body).await?;
             c.cape = Some(hash);
         }
-        crate::net::http().put(format!("{}/v1/players/{xuid}", self.base)).bearer_auth(token).json(&c).send().await?.error_for_status()?;
+        crate::net::http().put(format!("{}/v1/players/{xuid}", self.base)).json(&c).send().await?.error_for_status()?;
         Ok(c)
     }
 

@@ -241,6 +241,41 @@ pub fn model_box(scene: &mut Scene, m: Mat4, lo: Vec3, hi: Vec3, look: Look) {
     cuboid(scene.solid.entry(Texture::White).or_default(), m, lo, hi, look, |_, _| Vec2::splat(0.5));
 }
 
+/// A block drawn texel by texel, so held items need no access to the terrain atlas. `faces` follow
+/// the terrain order (-X +X -Y +Y -Z +Z) and alpha marks the tinted part of solid textures.
+pub fn textured_block(scene: &mut Scene, m: Mat4, half: f32, faces: [&image::RgbaImage; 6], tint: [f32; 3], cutout: bool, look: Look) {
+    const N: u32 = 16;
+    let out = scene.solid.entry(Texture::White).or_default();
+    for (i, img) in faces.into_iter().enumerate() {
+        // Texture axes: right and down along each face.
+        let (n, r, d) = [
+            (Vec3::NEG_X, Vec3::Z, Vec3::NEG_Y),
+            (Vec3::X, Vec3::NEG_Z, Vec3::NEG_Y),
+            (Vec3::NEG_Y, Vec3::X, Vec3::NEG_Z),
+            (Vec3::Y, Vec3::X, Vec3::Z),
+            (Vec3::NEG_Z, Vec3::NEG_X, Vec3::NEG_Y),
+            (Vec3::Z, Vec3::X, Vec3::NEG_Y),
+        ][i];
+        for y in 0..N {
+            for x in 0..N {
+                let p = img.get_pixel((x * img.width() + img.width() / 2) / N, (y * img.height() + img.height() / 2) / N).0;
+                if cutout && p[3] < 128 {
+                    continue;
+                }
+                let mask = f32::from(p[3]) / 255.0;
+                let c: [u8; 3] = std::array::from_fn(|k| (f32::from(p[k]) * (1.0 + (tint[k] - 1.0) * mask)) as u8);
+                let v = |dx: u32, dy: u32| {
+                    let (u, w) = ((x + dx) as f32 / N as f32 * 2.0 - 1.0, (y + dy) as f32 / N as f32 * 2.0 - 1.0);
+                    let pos = m.transform_point3((n + r * u + d * w) * half);
+                    EVertex { pos: pos.to_array(), uv: [0.5; 2], color: [c[0], c[1], c[2], 255], overlay: look.overlay, light: [look.sky, look.block, SHADE[i], 0] }
+                };
+                let q = [v(0, 1), v(1, 1), v(1, 0), v(0, 0)];
+                out.extend([q[0], q[1], q[2], q[0], q[2], q[3]]);
+            }
+        }
+    }
+}
+
 impl Scene {
     pub fn line(&mut self, a: Vec3, b: Vec3, color: [u8; 4]) {
         let v = |p: Vec3| EVertex { pos: p.to_array(), uv: [0.5; 2], color, overlay: [0; 4], light: [255, 0, 255, 255] };

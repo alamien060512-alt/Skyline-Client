@@ -1380,6 +1380,18 @@ impl Game {
         };
         let look = Look { color: [c[0], c[1], c[2], 255], overlay: [0; 4], sky: 255, block: 60, unlit: false };
         let m = glam::Mat4::from_cols(r.extend(0.0), u.extend(0.0), (-f).extend(0.0), at.extend(1.0)) * glam::Mat4::from_rotation_y(0.7) * glam::Mat4::from_rotation_x(-t * 0.9);
+        let block = self.inventory.held().and_then(|i| {
+            let reg = registry();
+            reg.find(&i.name, &reg.default_states(&i.name)).map(|b| (b, reg.props(b).tint, reg.props(b).layer))
+        });
+        if let Some((b, tint, layer)) = block
+            && let Some(f) = terrain.faces.get(b.0 as usize)
+        {
+            let faces = f.map(|l| &terrain.layers[usize::from(l)]);
+            let cutout = layer != crate::world::block::Layer::Solid;
+            entity::textured_block(s, m, 0.11, faces, crate::render::mesh::tint_rgb(1, tint), cutout, look);
+            return;
+        }
         let h = if self.inventory.held().is_some() { Vec3::splat(0.11) } else { Vec3::new(0.055, 0.055, 0.2) };
         entity::model_box(s, m, -h, h, look);
     }

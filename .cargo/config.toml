@@ -1,3 +1,0 @@
-# Android 15 devices with 16 KiB memory pages refuse libraries aligned to 4 KiB.
-[target.aarch64-linux-android]
-rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
