@@ -20,6 +20,17 @@ pub struct Overrides {
     pub hidden: [bool; 4],
     pub hurt_tint: Option<[f32; 4]>,
     pub nametags: Option<Nametags>,
+    /// How often one-shot particle bursts repeat.
+    pub particles: Option<f32>,
+    /// The spin of dropped items, and whether they hover and lie flat.
+    pub item_pose: Option<(f32, bool, bool)>,
+    /// A sky color and its strength.
+    pub sky: Option<[f32; 4]>,
+    /// Whether the game's figure of the player is always or never shown.
+    pub paperdoll: Option<bool>,
+    pub tab_list: Option<TabList>,
+    /// The game's own block outline, hidden while the mod draws one.
+    pub hide_outline: bool,
     /// The key freelook is moved to; none is the player's own.
     pub freelook: Option<String>,
     /// Keys the mod takes from gameplay.
@@ -35,6 +46,16 @@ pub struct Nametags {
     pub opacity: f32,
 }
 
+/// How the list of players looks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TabList {
+    pub rows: u32,
+    pub height: f32,
+    pub back: f32,
+    pub row: f32,
+    pub heads: bool,
+}
+
 impl Overrides {
     /// The overrides of the enabled modules that `allowed` admits.
     pub fn of(profile: &Profile, allowed: &dyn Fn(usize) -> bool) -> Self {
@@ -46,6 +67,9 @@ impl Overrides {
         }
         if on(module!("waypoints")) {
             reserved.push(profile.key(module!("waypoints", "key")).into());
+        }
+        if on(module!("map")) {
+            reserved.push(profile.key(module!("map", "key")).into());
         }
         reserved.sort();
         reserved.dedup();
@@ -73,6 +97,29 @@ impl Overrides {
                 scale: profile.number(module!("nametags", "scale")),
                 opacity: profile.number(module!("nametags", "opacity")),
             }),
+            particles: on(module!("particles"))
+                .then(|| profile.number(module!("particles", "amount"))),
+            item_pose: on(module!("item_physics")).then(|| {
+                (
+                    profile.number(module!("item_physics", "spin")),
+                    profile.flag(module!("item_physics", "hover")),
+                    profile.flag(module!("item_physics", "flat")),
+                )
+            }),
+            sky: on(module!("sky")).then(|| {
+                let [r, g, b] = profile.color(module!("sky", "color"));
+                [r, g, b, profile.number(module!("sky", "strength"))]
+            }),
+            paperdoll: on(module!("paperdoll"))
+                .then(|| profile.choice(module!("paperdoll", "show")) == 0),
+            tab_list: on(module!("tab_list")).then(|| TabList {
+                rows: profile.number(module!("tab_list", "rows")) as u32,
+                height: profile.number(module!("tab_list", "height")),
+                back: profile.number(module!("tab_list", "back")),
+                row: profile.number(module!("tab_list", "row")),
+                heads: profile.flag(module!("tab_list", "heads")),
+            }),
+            hide_outline: on(module!("outline")),
             freelook: on(module!("freelook"))
                 .then(|| profile.key(module!("freelook", "key")).to_owned()),
             reserved,
@@ -109,7 +156,11 @@ mod tests {
         }
         let all = Overrides::of(&profile, &|_| true);
         assert!(all.fullbright && all.hidden == [true; 4] && all.weather == Some(0));
-        assert_eq!(all.reserved, ["KeyB", "KeyC", "ShiftRight"]);
+        assert!(all.hide_outline && all.particles == Some(2.0));
+        assert!(all.sky.is_some() && all.paperdoll == Some(true));
+        assert_eq!(all.tab_list.map(|list| list.rows), Some(20));
+        assert_eq!(all.item_pose, Some((0.0, false, true)));
+        assert_eq!(all.reserved, ["KeyB", "KeyC", "KeyM", "ShiftRight"]);
         let none = Overrides::of(&profile, &|_| false);
         assert_eq!(
             none,

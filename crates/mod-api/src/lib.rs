@@ -156,6 +156,10 @@ pub use camera_limits::{
 pub const MAX_COMMAND_GRANTS: usize = 8;
 pub const MAX_COMMAND_BYTES: usize = 128;
 pub const MAX_COMMANDS_PER_FRAME: usize = 4;
+/// Longest line `gameplay.send-chat` accepts.
+pub const MAX_SENT_CHAT_BYTES: usize = 256;
+/// Greatest `environment.set-particle-density` multiplier.
+pub const MAX_PARTICLE_DENSITY: f32 = 10.0;
 /// Command requests accepted per second of gameplay frame time.
 pub const MAX_COMMANDS_PER_SECOND: usize = 10;
 /// Presentation cue bounds per frame.

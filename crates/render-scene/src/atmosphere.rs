@@ -16,6 +16,7 @@ use crate::AtmosphereViewInputs;
 mod fog_suppression;
 #[path = "atmosphere/liquid_distance.rs"]
 mod liquid_distance;
+mod sky_tint;
 
 pub const CLOUD_TEXTURE_WORLD_PERIOD: f64 = meshing::CLOUD_WORLD_PERIOD as f64;
 /// Vanilla samples the cloud texture 0.03 blocks ahead per 1.5 ticks.

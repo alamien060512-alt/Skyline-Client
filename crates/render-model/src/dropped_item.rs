@@ -26,7 +26,9 @@ pub use mesh::{
     ITEM_MESH_VERTEX_BYTES, ItemMeshVertex, cube_mesh, extruded_sprite_mesh,
     native_dropped_sprite_mesh,
 };
-pub use native::{DroppedItemShape, DroppedItemSpawnPose, native_dropped_item_transform};
+pub use native::{
+    DroppedItemShape, DroppedItemSpawnPose, native_dropped_item_transform, tilt_dropped_sprite,
+};
 pub use rope::{rope_color, rope_point, rope_ribbon};
 
 /// Maximum source extent shared by item preparation and texture upload.

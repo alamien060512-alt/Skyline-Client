@@ -417,6 +417,66 @@ fn item_scales_bound_rows_and_reject_repeated_or_invalid_ones() {
     assert!(state.presentation.output().0.is_empty());
 }
 
+#[test]
+fn an_item_pose_is_granted_bounded_and_retained() {
+    let pose = |spin, hover, tilt| Some(wit::ItemPose { spin, hover, tilt });
+    let mut state = hud(false, false);
+    for bad in [
+        pose(ui::mod_presentation::MAX_ITEM_SPIN + 0.1, 1.0, 0.0),
+        pose(1.0, 1.1, 0.0),
+        pose(1.0, 1.0, 90.1),
+        pose(f32::NAN, 1.0, 0.0),
+    ] {
+        assert!(state.set_item_pose(bad).unwrap().is_err());
+    }
+    state.set_item_pose(pose(0.0, 0.0, 90.0)).unwrap().unwrap();
+    state.presentation.commit();
+    let kept = state.presentation.output().0.item_pose.unwrap();
+    assert_eq!((kept.spin, kept.hover, kept.tilt), (0.0, 0.0, 90.0));
+    state.presentation.begin();
+    state.set_item_pose(None).unwrap().unwrap();
+    state.presentation.commit();
+    assert!(state.presentation.output().0.is_empty());
+}
+
+#[test]
+fn player_list_styles_and_the_paper_doll_are_bounded_and_retained() {
+    let style = |max_rows, row_height| wit::PlayerListStyle {
+        max_rows,
+        row_height,
+        background_opacity: 0.5,
+        row_opacity: 0.0,
+        heads: false,
+    };
+    let mut state = hud(false, false);
+    for bad in [
+        style(0, 9.0),
+        style(21, 9.0),
+        style(5, 8.0),
+        style(5, f32::NAN),
+    ] {
+        assert!(state.set_player_list_style(Some(bad)).unwrap().is_err());
+    }
+    state
+        .set_player_list_style(Some(style(5, 12.0)))
+        .unwrap()
+        .unwrap();
+    state.set_paper_doll(Some(false)).unwrap().unwrap();
+    state.presentation.commit();
+    let kept = state.presentation.output().0;
+    let list = kept.player_list.unwrap();
+    assert_eq!(
+        (list.max_rows, list.row_height, list.heads),
+        (5, 12.0, false)
+    );
+    assert_eq!(kept.paper_doll, Some(false));
+    state.presentation.begin();
+    state.set_player_list_style(None).unwrap().unwrap();
+    state.set_paper_doll(None).unwrap().unwrap();
+    state.presentation.commit();
+    assert!(state.presentation.output().0.is_empty());
+}
+
 /// A world's end clears its item scales; the GUI scale is the interface's and stays.
 #[test]
 fn world_teardown_clears_item_scales_but_not_the_gui_scale() {

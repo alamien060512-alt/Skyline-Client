@@ -5,7 +5,7 @@ use crate::config::Store;
 use crate::modules::{Kind, MODULES};
 use crate::widgets::{
     CARD, MUTED, Rgba, TEXT, TRACK, bind, button, centered, compact, holding, named, numbered,
-    panel as group, plate, star, text,
+    panel as group, plate, star, text, write,
 };
 use serde_json::{Value as Json, json};
 
@@ -102,16 +102,14 @@ pub(super) fn panel(menu: &Menu, store: &Store) -> Json {
         .enumerate()
         .map(|(index, target)| menu.control(index, target, store))
         .collect();
-    json!({
+    let mut panel = json!({
         "reference_size": REFERENCE,
         "motion": true,
         "capture_key": menu.capturing(),
         "show_gameplay_hud": menu.editing,
-        "controls": controls,
         "surface": {
             "screen": "essentials.screen",
-            "document": compact(document, "essentials", &repeated()).to_string(),
-            "bindings": super::bindings(&menu.shown, None),
+            "document": write(&compact(document, "essentials", &repeated())),
             "transitions": {"#world_blur": {"duration": 0.12, "from": 0, "exit": 0}},
             "collections": {"modules": {
                 "definition": {
@@ -119,14 +117,19 @@ pub(super) fn panel(menu: &Menu, store: &Store) -> Json {
                     "viewport": CONTENT_SIZE,
                     "template": {
                         "screen": "essentials_tile.root",
-                        "document": tile().to_string(),
+                        "document": write(&tile()),
                     },
-                    "items": items(menu),
                 },
                 "order": menu.shown.order,
             }},
         },
-    })
+    });
+    // Moved in, because `json!` would copy every node of them.
+    panel["controls"] = Json::Array(controls);
+    let surface = &mut panel["surface"];
+    surface["bindings"] = Json::Object(super::bindings(&menu.shown, None));
+    surface["collections"]["modules"]["definition"]["items"] = Json::Array(items(menu));
+    panel
 }
 
 /// The plates every option row draws.

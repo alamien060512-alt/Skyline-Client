@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, fmt::Write, sync::Arc};
 
 use json_ui::{Catalog, CollectionItem, Context, DataSource, Scalar, ViewState};
-use ui::FONT_DESIGN_PIXEL_TEXELS;
+use ui::{FONT_DESIGN_PIXEL_TEXELS, mod_presentation::PlayerListStyle};
 use ui_engine::{
     cached_screen::CachedScreen,
     engine::{
@@ -13,8 +13,8 @@ use ui_engine::{
 };
 
 const MAX_PLAYERS: usize = 80;
-const MAX_ROWS: usize = 20;
-const ROW_HEIGHT: f64 = 9.0;
+/// A line of the title and header, and the space a row's text needs.
+const LINE_HEIGHT: f64 = 9.0;
 const SCREEN: &str = "cinnabar_tab.screen";
 /// The roster badge's built-in texture path.
 pub const CINNABAR_BADGE: &str = "textures/ui/cinnabar_badge";
@@ -61,6 +61,7 @@ pub struct PlayerList {
     context: Context,
     portraits: BTreeMap<String, render_model::UiTexturePage>,
     heads: Vec<String>,
+    style: PlayerListStyle,
 }
 
 impl PlayerList {
@@ -91,7 +92,21 @@ impl PlayerList {
             context: Context::default(),
             portraits: BTreeMap::new(),
             heads: Vec::new(),
+            style: PlayerListStyle::default(),
         }
+    }
+
+    /// Draws the list in a mod's style, or in its own by default.
+    pub fn set_style(&mut self, style: PlayerListStyle) {
+        if self.style != style {
+            self.style = style;
+            self.geometry = None;
+        }
+    }
+
+    /// The width a row keeps for its head.
+    fn head_width(&self) -> f64 {
+        if self.style.heads { HEAD_WIDTH } else { 0.0 }
     }
 
     /// Updates the optional level heading without rebuilding unchanged player portraits.
@@ -120,7 +135,7 @@ impl PlayerList {
         if self.header.is_empty() {
             0.0
         } else {
-            ROW_HEIGHT + 4.0
+            LINE_HEIGHT + 4.0
         }
     }
 
@@ -174,10 +189,56 @@ impl PlayerList {
         [columns, rows]
     }
 
+    /// Every layout variable that follows from the style and the measured column `width`.
+    fn variables(&self, width: f64, badge_width: f64, rows: usize) -> Context {
+        let PlayerListStyle {
+            background_opacity,
+            row_opacity,
+            heads,
+            ..
+        } = self.style;
+        let row_height = f64::from(self.style.row_height);
+        let grid_top = LINE_HEIGHT + 8.0 + self.header_height();
+        let name_left = 2.0 + self.head_width();
+        let name_inset = 6.0 + name_left + badge_width;
+        [
+            ("line_height", serde_json::json!(LINE_HEIGHT)),
+            ("row_height", serde_json::json!(row_height)),
+            ("row_background_height", serde_json::json!(row_height - 1.0)),
+            ("background_opacity", serde_json::json!(background_opacity)),
+            ("row_opacity", serde_json::json!(row_opacity)),
+            ("heads", serde_json::json!(heads)),
+            ("title_top", serde_json::json!(4.0 + self.header_height())),
+            ("grid_top", serde_json::json!(grid_top)),
+            ("cell_width", serde_json::json!(width)),
+            ("head_size", serde_json::json!(HEAD_WIDTH - 1.0)),
+            (
+                "head_top",
+                serde_json::json!((row_height - LINE_HEIGHT) / 2.0),
+            ),
+            ("name_offset", serde_json::json!(name_left)),
+            (
+                "name_width",
+                serde_json::json!(format!("100% - {name_inset}px")),
+            ),
+            ("cinnabar_badge_texture", serde_json::json!(CINNABAR_BADGE)),
+            (
+                "panel_height",
+                serde_json::json!(grid_top + 3.0 + rows as f64 * row_height),
+            ),
+        ]
+        .into_iter()
+        .fold(Context::default(), |context, (name, value)| {
+            context.with_var(name, value)
+        })
+    }
+
     /// Binds names and independently tinted annotation spans after the measured column width
     /// is known. Spans keep their width before the name when the column is narrow.
     fn bind_rows(&mut self, width: f64, text: &dyn json_ui::TextMeasure) {
         let [columns, rows] = self.dimensions;
+        let head_width = self.head_width();
+        let top = (f64::from(self.style.row_height) - LINE_HEIGHT) / 2.0;
         let cells = (0..rows).flat_map(|row| (0..columns).map(move |col| col * rows + row));
         let entries = cells
             .map(|index| {
@@ -186,7 +247,7 @@ impl PlayerList {
                 let widths = row.map(|row| row_widths(row, text)).unwrap_or_default();
                 let mut remaining = (width
                     - 8.
-                    - HEAD_WIDTH
+                    - head_width
                     - if row.is_some_and(|row| row.badged) {
                         BADGE_WIDTH
                     } else {
@@ -204,8 +265,8 @@ impl PlayerList {
                     annotation.position == ui::mod_presentation::SpanPosition::Before
                 });
                 let spans_width: f64 = spans.iter().sum();
-                let name_x = 2. + HEAD_WIDTH + if before { spans_width + space } else { 0. };
-                let mut span_x = 2. + HEAD_WIDTH + if before { 0. } else { name + space };
+                let name_x = 2. + head_width + if before { spans_width + space } else { 0. };
+                let mut span_x = 2. + head_width + if before { 0. } else { name + space };
                 let mut item = CollectionItem::default()
                     .with(
                         "#player_name",
@@ -222,7 +283,7 @@ impl PlayerList {
                     )
                     .with(
                         "#name_offset",
-                        Scalar::Json(serde_json::json!([name_x, 0.])),
+                        Scalar::Json(serde_json::json!([name_x, top])),
                     )
                     .with("#name_width", Scalar::Num(name));
                 for (slot, width) in spans.into_iter().enumerate() {
@@ -237,7 +298,7 @@ impl PlayerList {
                         )
                         .with(
                             format!("#span_{slot}_offset"),
-                            Scalar::Json(serde_json::json!([span_x, 0.])),
+                            Scalar::Json(serde_json::json!([span_x, top])),
                         )
                         .with(format!("#span_{slot}_width"), Scalar::Num(width))
                         .with(
@@ -335,10 +396,12 @@ impl PlayerList {
         let language = frame.language;
         let top_inset = available_y.start.clamp(0., frame.content[1]);
         let bottom = available_y.end.clamp(top_inset, frame.content[1]);
+        let row_height = f64::from(self.style.row_height);
+        let head_width = self.head_width();
         let max_rows = ((f64::from((bottom - top_inset) / px) - 40.0 - self.header_height())
-            / ROW_HEIGHT)
+            / row_height)
             .floor()
-            .clamp(1.0, MAX_ROWS as f64) as usize;
+            .clamp(1.0, f64::from(self.style.max_rows)) as usize;
         let [columns, rows] = self.refresh(players, max_rows);
         engine
             .textures
@@ -360,7 +423,7 @@ impl PlayerList {
                     .map(|row| row_widths(row, env.text).total())
                     .fold(60.0, f64::max);
                 let badge_width = if badge { BADGE_WIDTH } else { 0.0 };
-                let width = (widest + 8.0 + HEAD_WIDTH + badge_width)
+                let width = (widest + 8.0 + head_width + badge_width)
                     .min((root[0] - 8.0).max(1.0) / columns as f64);
                 self.bind_rows(width, env.text);
                 let title = self.title();
@@ -368,30 +431,10 @@ impl PlayerList {
                     .max(env.text.extent(&title)[0] + 12.0)
                     .max(env.text.extent(&self.header)[0] + 12.0)
                     .min(root[0]);
-                self.context = Context::default()
+                self.context = self
+                    .variables(width, badge_width, rows)
                     .with_var("top_inset", serde_json::json!(top_inset / px))
-                    .with_var("row_height", serde_json::json!(ROW_HEIGHT))
-                    .with_var("row_background_height", serde_json::json!(ROW_HEIGHT - 1.0))
-                    .with_var("title_top", serde_json::json!(4.0 + self.header_height()))
-                    .with_var(
-                        "grid_top",
-                        serde_json::json!(ROW_HEIGHT + 8.0 + self.header_height()),
-                    )
-                    .with_var("cell_width", serde_json::json!(width))
-                    .with_var("head_size", serde_json::json!(HEAD_WIDTH - 1.0))
-                    .with_var("name_offset", serde_json::json!(2.0 + HEAD_WIDTH))
-                    .with_var(
-                        "name_width",
-                        serde_json::json!(format!("100% - {}px", 8.0 + HEAD_WIDTH + badge_width)),
-                    )
-                    .with_var("cinnabar_badge_texture", serde_json::json!(CINNABAR_BADGE))
-                    .with_var("panel_width", serde_json::json!(panel_width))
-                    .with_var(
-                        "panel_height",
-                        serde_json::json!(
-                            ROW_HEIGHT + 11.0 + self.header_height() + rows as f64 * ROW_HEIGHT
-                        ),
-                    );
+                    .with_var("panel_width", serde_json::json!(panel_width));
                 self.geometry = Some(geometry);
             }
             self.screen.render_shared_with(

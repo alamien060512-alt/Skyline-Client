@@ -17,6 +17,13 @@ pub const MAX_ITEM_SCALES: usize = 64;
 /// Bounds of `presentation.item-scale.scale`.
 pub const MIN_ITEM_SCALE: f32 = 0.1;
 pub const MAX_ITEM_SCALE: f32 = 8.0;
+/// Greatest `presentation.item-pose.spin`.
+pub const MAX_ITEM_SPIN: f32 = 4.0;
+/// Most rows in one column of the player list.
+pub const MAX_PLAYER_LIST_ROWS: u32 = 20;
+/// Bounds of one player-list row in GUI units.
+pub const MIN_PLAYER_LIST_ROW_HEIGHT: f32 = 9.0;
+pub const MAX_PLAYER_LIST_ROW_HEIGHT: f32 = 18.0;
 /// Bounds of `presentation.set-gui-scale`; the client also lowers the scale to fit the window.
 pub const MIN_GUI_SCALE: f32 = 0.5;
 pub const MAX_GUI_SCALE: f32 = 8.0;

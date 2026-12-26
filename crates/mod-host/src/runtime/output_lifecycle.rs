@@ -12,6 +12,8 @@ pub(super) struct Environment {
     pub pending_fullbright: Option<bool>,
     pub fog_suppression: mod_render::FogSuppression,
     pub pending_fog_suppression: Option<mod_render::FogSuppression>,
+    pub view: super::client_facts::ViewChanges,
+    pub pending_view: Option<super::client_facts::ViewChanges>,
     pub writes: u32,
 }
 
@@ -31,6 +33,7 @@ impl Environment {
         self.pending_surface_rules = transaction.pending_surface_rules;
         self.pending_fullbright = transaction.pending_fullbright;
         self.pending_fog_suppression = transaction.pending_fog_suppression;
+        self.pending_view = transaction.pending_view;
         if !blocked {
             self.pending_time = transaction.pending_time;
             self.pending_weather = transaction.pending_weather;
@@ -50,6 +53,8 @@ impl Environment {
             pending_fullbright,
             fog_suppression: _,
             pending_fog_suppression,
+            view: _,
+            pending_view,
             writes,
         } = self;
         *pending_surface_rules = None;
@@ -57,6 +62,7 @@ impl Environment {
         *pending_weather = None;
         *pending_fullbright = None;
         *pending_fog_suppression = None;
+        *pending_view = None;
         *writes = 0;
     }
 
@@ -87,6 +93,12 @@ impl Environment {
     pub fn begin_frame(&mut self) {
         self.pending_fullbright = None;
         self.pending_fog_suppression = None;
+        self.pending_view = None;
+    }
+
+    /// This callback's view changes, starting from the committed ones.
+    pub fn staged_view(&mut self) -> &mut super::client_facts::ViewChanges {
+        self.pending_view.get_or_insert(self.view)
     }
     /// Starts the shared environment import budget for one guest callback.
     pub fn begin_callback(&mut self) {
@@ -103,6 +115,9 @@ impl Environment {
         }
         if let Some(fog) = self.pending_fog_suppression.take() {
             self.fog_suppression = fog;
+        }
+        if let Some(view) = self.pending_view.take() {
+            self.view = view;
         }
         if let Some(value) = self.pending_weather.take() {
             self.weather_override = value;

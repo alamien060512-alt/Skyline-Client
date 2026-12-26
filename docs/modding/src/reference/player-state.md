@@ -457,6 +457,24 @@ record sidebar {
 
 Types: [`sidebar-row`](player-state.md#type-sidebar-row).
 
+<a id="type-client-memory"></a>
+
+### `client-memory`
+
+Physical memory in bytes: what this client occupies and what the device has.
+
+```wit
+record client-memory {
+    used: u64,
+    total: u64,
+}
+```
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `used` | `u64` |  |
+| `total` | `u64` |  |
+
 <a id="type-equipment"></a>
 
 ### `equipment`
@@ -703,6 +721,29 @@ read-fps: func() -> result<option<f32>, string>;
 ```
 
 Measured completed client frames per real second, never the configured limit.
+
+<a id="read-memory"></a>
+
+### `read-memory`
+
+```wit
+read-memory: func() -> result<option<client-memory>, string>;
+```
+
+Measured about once a second; none where the platform does not report it.
+
+Types: [`client-memory`](player-state.md#type-client-memory).
+
+<a id="read-biome"></a>
+
+### `read-biome`
+
+```wit
+read-biome: func() -> result<option<string>, string>;
+```
+
+The identifier of the biome at the camera, such as `minecraft:plains`; none outside a
+world or where the server names no such biome.
 
 <a id="read-sidebar"></a>
 

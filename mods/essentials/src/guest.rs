@@ -4,20 +4,24 @@
 //! needs it.
 
 mod apply;
+mod blur;
+mod map;
 mod observe;
 mod world;
 
 use crate::config::Store;
 use crate::editor::{Edit, Editor, Pointer};
 use crate::hud::{Editing, Hud, Scene};
+use crate::map::Map;
 use crate::menu::{Menu, Outcome};
 use crate::module;
 use crate::modules::{Kind, MODULES};
 use crate::observed::Observed;
 use crate::overrides::Overrides;
+use crate::replies::{Line, Replies};
 use crate::tracking::Zoom;
 use mod_api::player_mod::cinnabar::extension::{
-    camera, hud as host_hud, input, panel, server_policy, settings, touch,
+    camera, gameplay, hud as host_hud, input, panel, server_policy, settings, touch,
 };
 use std::cell::RefCell;
 
@@ -54,6 +58,12 @@ struct App {
     observed: Observed,
     observer: observe::Observer,
     zoom: Zoom,
+    replies: Replies,
+    blur: blur::Blur,
+    map: Map,
+    reader: map::Reader,
+    /// The session and dimension the map is of.
+    map_place: Option<(u64, i32)>,
     outline: world::Outline,
     applied: Overrides,
     /// Modules the server switched off, by catalogue index, and the policy they came from.
@@ -67,6 +77,7 @@ struct App {
 impl App {
     fn start(&mut self) {
         self.store = Store::parse(&settings::load().unwrap_or_default());
+        blur::register();
         self.publish_hud();
         let _ = panel::set_content(&self.menu.content(&self.store));
         let _ = touch::set_buttons(&[touch::Button {
@@ -96,6 +107,7 @@ impl App {
             self.gameplay(&controls);
         }
         self.present();
+        self.update_map();
         self.apply_overrides();
         let keys_changed = self.observer.keys_changed();
         if self.now >= self.refresh_at || editing || menu_changed || keys_changed {
@@ -273,8 +285,23 @@ impl App {
                 let _ = camera::set_view_scale(1.0 / zoom, 1.0 / zoom);
             }
         }
+        if let Some(line) = self.replies.due(self.now)
+            && self.allowed(module!("auto_gg"))
+        {
+            let _ = match line {
+                Line::Chat(text) => gameplay::send_chat(text),
+                Line::Tip => gameplay::request_command(TIP_COMMAND),
+            };
+        }
         apply::control_modes(profile, self.on(module!("movement")));
+        if self.on(module!("map")) {
+            let key = profile.key(module!("map", "key"));
+            if controls.keys_pressed.iter().any(|name| name == key) {
+                self.toggle_map();
+            }
+        }
         if self.on(module!("waypoints")) {
+            let profile = self.store.profile();
             let key = profile.key(module!("waypoints", "key"));
             if controls.keys_pressed.iter().any(|name| name == key)
                 && self.observed.mark(&mut self.store, None, false)
@@ -302,12 +329,17 @@ impl App {
     }
 
     fn draw(&mut self, editing: bool) {
+        let large_map = self.large_map();
         let Some(viewport) = host_hud::read_viewport() else {
             return;
         };
-        let content = self
+        let mut content = self
             .observed
             .content(self.store.profile(), &self.store, self.now);
+        if self.on(module!("map")) {
+            content.map = self.map.image().map(Into::into);
+            content.large_map = large_map;
+        }
         let scene = Scene {
             profile: self.store.profile(),
             screen: [viewport.width, viewport.height],
@@ -321,6 +353,9 @@ impl App {
         }
     }
 }
+
+/// Tips every player with an active booster, on the servers that have them.
+const TIP_COMMAND: &str = "/tip all";
 
 /// The width of one line of HUD text; nothing before the client has loaded its font.
 fn measure(text: &str) -> f32 {

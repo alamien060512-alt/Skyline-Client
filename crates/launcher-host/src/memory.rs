@@ -51,14 +51,7 @@ fn read_physical_bytes() -> Option<u64> {
 /// `MemTotal` from `/proc/meminfo`, which the kernel reports in KiB.
 #[cfg(any(target_os = "linux", target_os = "android", test))]
 fn meminfo_total_bytes(meminfo: &str) -> Option<u64> {
-    let line = meminfo
-        .lines()
-        .find_map(|line| line.strip_prefix("MemTotal:"))?;
-    line.split_whitespace()
-        .next()?
-        .parse::<u64>()
-        .ok()?
-        .checked_mul(1024)
+    kib_field(meminfo, "MemTotal:")
 }
 
 #[cfg(target_os = "windows")]
@@ -78,9 +71,60 @@ fn read_physical_bytes() -> Option<u64> {
     None
 }
 
+/// Physical memory this process occupies now, where the platform reports it.
+pub fn process_bytes() -> Option<u64> {
+    read_process_bytes()
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn read_process_bytes() -> Option<u64> {
+    status_resident_bytes(&std::fs::read_to_string("/proc/self/status").ok()?)
+}
+
+/// `VmRSS` from `/proc/self/status`, which the kernel reports in KiB.
+#[cfg(any(target_os = "linux", target_os = "android", test))]
+fn status_resident_bytes(status: &str) -> Option<u64> {
+    kib_field(status, "VmRSS:")
+}
+
+#[cfg(target_os = "windows")]
+fn read_process_bytes() -> Option<u64> {
+    crate::desktop::windows::process_memory()
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "android", target_os = "windows")))]
+fn read_process_bytes() -> Option<u64> {
+    None
+}
+
+/// A `Name:   123 kB` line's value in bytes.
+#[cfg(any(target_os = "linux", target_os = "android", test))]
+fn kib_field(text: &str, name: &str) -> Option<u64> {
+    let line = text.lines().find_map(|line| line.strip_prefix(name))?;
+    line.split_whitespace()
+        .next()?
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(1024)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resident_memory_is_read_in_kib() {
+        let status = "VmHWM:\t 9000 kB\nVmRSS:\t  2048 kB\n";
+        assert_eq!(status_resident_bytes(status), Some(2048 * 1024));
+        assert_eq!(status_resident_bytes("VmHWM: 1 kB\n"), None);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[test]
+    fn this_process_occupies_less_than_the_device_has() {
+        let used = process_bytes().expect("process memory");
+        assert!(used > 0 && used < physical_bytes(), "{used}");
+    }
 
     #[test]
     fn meminfo_total_is_read_in_kib() {

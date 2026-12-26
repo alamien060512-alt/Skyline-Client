@@ -53,6 +53,7 @@ tracing.workspace = true
 bytes.workspace = true
 tokio.workspace = true
 wit-component = { workspace = true }
+zip = { version = "7", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 wasmparser = { version = "=0.247.0" }
 wasm-encoder = "=0.247.0"
 wit-parser.workspace = true

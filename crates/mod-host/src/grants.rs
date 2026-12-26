@@ -203,7 +203,7 @@ grants! {
     /// Command names this instance may request; empty denies command requests.
     #[permission("Commands", true)]
     pub commands: Vec<String>,
-    /// Allows reading and stopping sent chat and commands, and reading, changing and hiding received chat.
+    /// Allows sending chat, reading and stopping sent chat and commands, and reading, changing and hiding received chat.
     #[permission("Chat", true)]
     pub chat: bool,
     /// Allows a package's overlay and view beside the container screens.

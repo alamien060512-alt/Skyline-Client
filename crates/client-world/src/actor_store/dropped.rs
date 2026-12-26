@@ -44,6 +44,10 @@ pub struct DroppedItemView {
     pub bob_multiplier: f32,
     pub render_scale: f32,
     pub yaw_radians: f32,
+    /// How much of the native height above the ground the item is drawn at.
+    pub hover: f32,
+    /// How far a flat item leans back from upright.
+    pub tilt_radians: f32,
     pub item: CanonicalItemStack,
     /// Item-local offsets, before the spin rotation; only `copy_count` entries are live.
     pub copy_offsets: [[f32; 3]; MAX_DROPPED_ITEM_COPIES],
@@ -211,6 +215,8 @@ impl ActorStore {
             )),
             bob_multiplier: 1.0,
             render_scale: actor.render_scale(),
+            hover: 1.0,
+            tilt_radians: 0.0,
             yaw_radians: (ticks * SPIN_RATE_PER_TICK - SPIN_HALF_TICK).max(0.0),
             item,
             copy_offsets: copy_offsets(copy_count),

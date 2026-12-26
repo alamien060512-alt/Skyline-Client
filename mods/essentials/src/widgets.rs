@@ -17,8 +17,27 @@ pub const TRACK: Rgba = [1.0, 1.0, 1.0, 0.16];
 fn pinned(mut node: Json, offset: [f64; 2]) -> Json {
     node["anchor_from"] = json!("top_left");
     node["anchor_to"] = json!("top_left");
-    node["offset"] = json!(offset);
+    if offset != [0.0, 0.0] {
+        node["offset"] = json!(offset);
+    }
     node
+}
+
+/// Writes whole numbers without a fraction, which every document has hundreds of.
+fn shorten(node: &mut Json) {
+    match node {
+        Json::Number(number) => {
+            if let Some(value) = number.as_f64().filter(|_| number.is_f64())
+                && value.fract() == 0.0
+                && value.abs() < f64::from(i32::MAX)
+            {
+                *node = json!(value as i32);
+            }
+        }
+        Json::Array(items) => items.iter_mut().for_each(shorten),
+        Json::Object(fields) => fields.values_mut().for_each(shorten),
+        _ => {}
+    }
 }
 
 /// Adds bindings of a surface value to a node's property.
@@ -120,6 +139,11 @@ pub fn star(offset: [f64; 2], size: f64, filled: bool, color: Rgba) -> Json {
     pinned(node, offset)
 }
 
+/// Writes a value as text; its `Display` costs far more fuel.
+pub fn write(value: &Json) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
+
 /// Moves properties most controls repeat into base definitions of `namespace`, so a large
 /// document stays within the host's size limit. The document draws the same. `repeated` lists
 /// more bases to try before the plain ones.
@@ -139,6 +163,11 @@ pub fn compact(mut document: Json, namespace: &str, repeated: &[(&'static str, J
             "r",
             pinned(json!({"type":"custom","renderer":"cinnabar_rounded_rectangle"})),
         ),
+        (
+            "c",
+            json!({"type":"label","localize":false,"font_type":SANS,
+                "anchor_from":"center","anchor_to":"center"}),
+        ),
         ("p", pinned(json!({"type":"panel"}))),
         ("b", pinned(json!({"type":"button"}))),
     ]);
@@ -150,6 +179,7 @@ pub fn compact(mut document: Json, namespace: &str, repeated: &[(&'static str, J
     for (name, base) in bases {
         document[name] = base;
     }
+    shorten(&mut document);
     document
 }
 

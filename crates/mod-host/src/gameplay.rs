@@ -30,6 +30,7 @@ pub(super) struct WorldState {
     hold: bool,
     pub rig: Option<GameplayCameraRig>,
     pub commands: Vec<String>,
+    pub chat: Vec<String>,
     pub cues: Vec<ModCue>,
     pub sounds: Vec<ModSound>,
     /// Delivered before a callback and dropped after it.
@@ -38,6 +39,7 @@ pub(super) struct WorldState {
     sound_attempts: usize,
     pending_rig: Option<Option<GameplayCameraRig>>,
     pending_commands: Vec<String>,
+    pending_chat: Vec<String>,
     pending_cues: Vec<ModCue>,
     pending_sounds: Vec<ModSound>,
     window_seconds: f32,
@@ -57,6 +59,7 @@ impl WorldState {
             hold: false,
             rig: None,
             commands: Vec::new(),
+            chat: Vec::new(),
             cues: Vec::new(),
             sounds: Vec::new(),
             incoming: self.incoming.clone(),
@@ -64,6 +67,7 @@ impl WorldState {
             sound_attempts: 0,
             pending_rig: None,
             pending_commands: Vec::new(),
+            pending_chat: Vec::new(),
             pending_cues: Vec::new(),
             pending_sounds: Vec::new(),
             window_sent: self.window_sent,
@@ -82,6 +86,7 @@ impl WorldState {
                 self.pending_rig = transaction.pending_rig;
             }
             self.pending_commands = transaction.pending_commands;
+            self.pending_chat = transaction.pending_chat;
             self.pending_cues = transaction.pending_cues;
             self.sound_attempts = transaction.sound_attempts;
             self.pending_sounds = transaction.pending_sounds;
@@ -99,10 +104,12 @@ impl WorldState {
         self.polls = 0;
         self.sound_attempts = 0;
         self.commands.clear();
+        self.chat.clear();
         self.cues.clear();
         self.sounds.clear();
         self.pending_rig = None;
         self.pending_commands.clear();
+        self.pending_chat.clear();
         self.pending_cues.clear();
         self.pending_sounds.clear();
     }
@@ -114,6 +121,11 @@ impl WorldState {
             self.window_seconds = 0.0;
             self.window_sent = 0;
         }
+    }
+
+    /// Commands and chat lines this callback has asked to send.
+    fn pending_lines(&self) -> usize {
+        self.pending_commands.len() + self.pending_chat.len()
     }
 
     /// Initialization, including fuel recovery, cannot renew movement or publish frame sounds.
@@ -152,7 +164,8 @@ impl WorldState {
             self.rig = rig;
         }
         self.commands = std::mem::take(&mut self.pending_commands);
-        self.window_sent += self.commands.len();
+        self.chat = std::mem::take(&mut self.pending_chat);
+        self.window_sent += self.commands.len() + self.chat.len();
         self.cues = std::mem::take(&mut self.pending_cues);
         self.sounds = std::mem::take(&mut self.pending_sounds);
     }
@@ -183,6 +196,15 @@ fn command_allowed(command: &str, granted: &[String]) -> bool {
     command.len() <= MAX_COMMAND_BYTES
         && command.bytes().all(|byte| (0x20..0x7f).contains(&byte))
         && granted.iter().any(|granted| granted == name)
+}
+
+/// A slash command needs its own named grant, even behind the spaces the chat box would trim.
+fn chat_allowed(text: &str) -> bool {
+    let line = text.trim();
+    !line.is_empty()
+        && !line.starts_with('/')
+        && text.len() <= mod_api::MAX_SENT_CHAT_BYTES
+        && !text.chars().any(char::is_control)
 }
 
 /// Cue and sound names share an alphabet but have separate byte limits.
@@ -553,7 +575,7 @@ impl cinnabar::extension::gameplay::Host for State {
     }
 
     fn request_command(&mut self, command: String) -> Result<Result<(), String>> {
-        if self.world.pending_commands.len() >= MAX_COMMANDS_PER_FRAME {
+        if self.world.pending_lines() >= MAX_COMMANDS_PER_FRAME {
             bail!("command budget exhausted");
         }
         if self.grants.commands.is_empty() {
@@ -567,10 +589,32 @@ impl cinnabar::extension::gameplay::Host for State {
                 "command is not granted or not short printable text".into()
             ));
         }
-        if self.world.window_sent + self.world.pending_commands.len() >= MAX_COMMANDS_PER_SECOND {
+        if self.world.window_sent + self.world.pending_lines() >= MAX_COMMANDS_PER_SECOND {
             return Ok(Err("command rate limit reached".into()));
         }
         self.world.pending_commands.push(command);
+        Ok(Ok(()))
+    }
+
+    fn send_chat(&mut self, text: String) -> Result<Result<(), String>> {
+        if self.world.pending_lines() >= MAX_COMMANDS_PER_FRAME {
+            bail!("command budget exhausted");
+        }
+        if !self.grants.chat {
+            return Ok(Err("chat capability denied".into()));
+        }
+        if self.snapshot.is_none() {
+            return Ok(Err("chat requires a current gameplay frame".into()));
+        }
+        if !chat_allowed(&text) {
+            return Ok(Err(
+                "chat is empty, too long, unprintable or a command".into()
+            ));
+        }
+        if self.world.window_sent + self.world.pending_lines() >= MAX_COMMANDS_PER_SECOND {
+            return Ok(Err("command rate limit reached".into()));
+        }
+        self.world.pending_chat.push(text);
         Ok(Ok(()))
     }
 

@@ -1,0 +1,23 @@
+# Map colours: red, green, blue, then the words that pick them. A block takes the first line with
+# a word its name contains, so narrow words come before wide ones. `-` is see-through.
+- : glass air barrier light_block structure_void torch rail button lever tripwire short_grass tall_grass double_plant fern bush flower tulip orchid allium bluet daisy dandelion poppy rose sapling vine pressure_plate carpet sign lantern chain ladder scaffolding banner skull head candle flower_pot propagule petals roots sprouts wheat carrots potatoes beetroot stem reeds seagrass kelp lily fire
+0.42 0.62 0.28 : grass moss mycelium
+0.25 0.40 0.85 : water
+0.95 0.42 0.10 : lava magma
+0.22 0.45 0.16 : leaves azalea bamboo cactus
+0.94 0.96 1.00 : snow quartz white calcite diorite bone iron_block
+0.62 0.74 0.95 : ice diamond light_blue
+0.45 0.14 0.14 : nether crimson
+0.88 0.82 0.60 : sand end_stone end_bricks birch
+0.66 0.36 0.22 : terracotta hardened_clay brick acacia orange copper
+0.50 0.32 0.60 : purpur purple magenta amethyst obsidian chorus
+0.90 0.60 0.70 : pink cherry
+0.72 0.20 0.18 : red mangrove tnt bed
+0.88 0.78 0.25 : gold yellow hay glowstone sponge honey
+0.20 0.58 0.60 : prismarine cyan warped
+0.24 0.30 0.65 : blue lapis
+0.35 0.52 0.20 : green lime emerald slime melon
+0.20 0.20 0.23 : deepslate black basalt coal bedrock netherite sculk dark_oak
+0.62 0.49 0.31 : planks log wood oak spruce jungle fence chest barrel crafting bookshelf stripped
+0.53 0.38 0.26 : dirt podzol farmland mud path brown soul gravel
+0.52 0.52 0.52 : 

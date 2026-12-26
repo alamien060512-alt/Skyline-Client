@@ -23,6 +23,37 @@ impl Clicks {
     }
 }
 
+/// Seconds the blur's shutter stays open at full strength.
+const SHUTTER: f32 = 1.0 / 30.0;
+/// Radians a frame may smear; a sharper turn is a teleport or a snap of the view.
+const MOST_SMEAR: f32 = 0.2;
+/// Radians below which a smear is less than a pixel.
+const LEAST_SMEAR: f32 = 0.0005;
+
+/// Follows the view's rotation for motion blur.
+#[derive(Debug, Default)]
+pub struct Turning {
+    last: Option<[f32; 2]>,
+}
+
+impl Turning {
+    /// The yaw and pitch to smear by, from this frame's angles in radians and its length. None
+    /// while the view is still or not the player's.
+    pub fn update(&mut self, view: Option<([f32; 2], f32)>, strength: f32) -> Option<[f32; 2]> {
+        let last = std::mem::replace(&mut self.last, view.map(|(angles, _)| angles));
+        let (([yaw, pitch], seconds), [last_yaw, last_pitch]) = view.zip(last)?;
+        let half = std::f32::consts::PI;
+        let turned = [
+            (yaw - last_yaw + half).rem_euclid(2.0 * half) - half,
+            pitch - last_pitch,
+        ];
+        // The shutter's share of the frame keeps the smear the same at every frame rate.
+        let share = strength * SHUTTER / seconds.max(1.0 / 1000.0);
+        let smear = turned.map(|angle| (angle * share).clamp(-MOST_SMEAR, MOST_SMEAR));
+        (smear.iter().any(|angle| angle.abs() >= LEAST_SMEAR)).then_some(smear)
+    }
+}
+
 /// Seconds after an attack in which the target's hurt flash counts as this player's hit.
 const HIT_WINDOW: f64 = 0.6;
 /// Seconds without a hit that end a combo.
@@ -136,6 +167,36 @@ pub fn speed([x, y, z]: [f32; 3], vertical: bool) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_same_turn_smears_alike_at_every_frame_rate() {
+        // One radian each second, across the point where yaw wraps.
+        let smear = |rate: f32| {
+            let mut turning = Turning::default();
+            let near = std::f32::consts::PI - 0.5 / rate;
+            assert_eq!(turning.update(Some(([near, 0.0], 1.0 / rate)), 1.0), None);
+            let past = near + 1.0 / rate - 2.0 * std::f32::consts::PI;
+            turning
+                .update(Some(([past, 0.0], 1.0 / rate)), 1.0)
+                .unwrap()[0]
+        };
+        assert!((smear(60.0) - SHUTTER).abs() < 1e-4);
+        assert!((smear(240.0) - SHUTTER).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_still_or_missing_view_does_not_smear() {
+        let mut turning = Turning::default();
+        let view = Some(([1.0, 0.5], 0.01));
+        assert_eq!(turning.update(view, 1.0), None);
+        assert_eq!(turning.update(view, 1.0), None);
+        assert_eq!(turning.update(None, 1.0), None);
+        assert_eq!(turning.update(Some(([2.0, 0.5], 0.01)), 1.0), None);
+        assert_eq!(
+            turning.update(Some(([3.1, 0.5], 0.01)), 1.0),
+            Some([MOST_SMEAR, 0.0])
+        );
+    }
 
     #[test]
     fn clicks_expire_after_a_second_and_keep_their_peak() {

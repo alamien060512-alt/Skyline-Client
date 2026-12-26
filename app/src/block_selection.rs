@@ -36,17 +36,21 @@ pub(crate) struct SelectionContext<'w> {
     settings: Res<'w, RuntimeSettings>,
     controls: Res<'w, client_state::GameplayScreenControls>,
     physics: Option<Res<'w, client_interaction::movement::LocalPhysicsController>>,
+    mods: Option<Res<'w, crate::environment::ModEnvironment>>,
 }
 
 impl SelectionContext<'_> {
-    /// Whether the selected block's outline or highlight may be drawn; Hide HUD (F1) hides it.
+    /// Whether the selected block's outline or highlight may be drawn; Hide HUD (F1) and mods
+    /// hide it.
     fn selection_visible(&self) -> bool {
-        client_presentation::presentation::visibility::GameplayOverlayVisibility::new(
-            self.controls.hide_hud,
-            false,
-            false,
-        )
-        .selection
+        let hidden = |mods: &crate::environment::ModEnvironment| mods.view.hide_block_outline;
+        !self.mods.as_deref().is_some_and(hidden)
+            && client_presentation::presentation::visibility::GameplayOverlayVisibility::new(
+                self.controls.hide_hud,
+                false,
+                false,
+            )
+            .selection
     }
 }
 

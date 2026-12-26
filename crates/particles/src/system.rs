@@ -75,6 +75,8 @@ pub struct ParticleSystem {
     sounds: Vec<ParticleSound>,
     next_id: u64,
     seed: u64,
+    /// How often [`Self::spawn_burst`] repeats a burst, and the fraction it still owes.
+    density: crate::density::Density,
     camera: [f32; 3],
     boxes: Vec<[f32; 6]>,
     /// Reused draw-list building buffers.
@@ -228,6 +230,16 @@ impl ParticleSystem {
         Some(id)
     }
 
+    /// Sets how many times each later burst spawns; 1 is native and a fraction spawns some.
+    pub fn set_burst_density(&mut self, scale: f32) {
+        self.density.scale = scale;
+    }
+
+    /// Spawns a one-shot burst as often as the burst density asks, returning the last emitter.
+    pub fn spawn_burst(&mut self, request: &SpawnRequest) -> Option<u64> {
+        (0..self.density.take()).fold(None, |_, _| self.spawn(request))
+    }
+
     /// Native terrain-effect admission, independent of unrelated particle effects.
     /// The threshold is not a clamp on this burst: an admitted burst may cross it.
     pub fn spawn_terrain(&mut self, request: &SpawnRequest) -> Option<u64> {
@@ -239,7 +251,7 @@ impl ParticleSystem {
             self.dropped_spawns += 1;
             return None;
         }
-        self.spawn(request)
+        self.spawn_burst(request)
     }
 
     /// Resolves pixels and appends tile aliases after caller variables. Cosmetic sprites use

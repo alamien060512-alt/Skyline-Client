@@ -4,6 +4,16 @@
 use super::{State, cinnabar};
 use anyhow::Result;
 
+impl State {
+    /// Only personal mods change the view: server-delivered parts publish no such output.
+    fn view_authority(&self) -> Result<(), String> {
+        if !self.grants.environment || self.presentation_epoch.is_some() {
+            return Err("environment capability denied".into());
+        }
+        Ok(())
+    }
+}
+
 impl cinnabar::extension::environment::Host for State {
     /// Stages presentation weather under the same authority and budget as visual time.
     fn set_weather_override(
@@ -43,6 +53,43 @@ impl cinnabar::extension::environment::Host for State {
             return Ok(Err("environment capability denied".into()));
         }
         self.environment.stage_fog_suppression(mediums);
+        Ok(Ok(()))
+    }
+
+    fn set_particle_density(&mut self, scale: Option<f32>) -> Result<Result<(), String>> {
+        self.environment.write()?;
+        if let Err(denied) = self.view_authority() {
+            return Ok(Err(denied));
+        }
+        if scale.is_some_and(|scale| !(0.0..=mod_api::MAX_PARTICLE_DENSITY).contains(&scale)) {
+            return Ok(Err("particle density is out of range".into()));
+        }
+        self.environment.staged_view().particle_density = scale;
+        Ok(Ok(()))
+    }
+
+    fn set_sky_tint(
+        &mut self,
+        tint: Option<cinnabar::extension::environment::SkyTint>,
+    ) -> Result<Result<(), String>> {
+        self.environment.write()?;
+        if let Err(denied) = self.view_authority() {
+            return Ok(Err(denied));
+        }
+        let tint = tint.map(|tint| [tint.r, tint.g, tint.b, tint.strength]);
+        if tint.is_some_and(|tint| tint.iter().any(|part| !(0.0..=1.0).contains(part))) {
+            return Ok(Err("sky tint is out of range".into()));
+        }
+        self.environment.staged_view().sky_tint = tint;
+        Ok(Ok(()))
+    }
+
+    fn set_block_outline(&mut self, visible: bool) -> Result<Result<(), String>> {
+        self.environment.write()?;
+        if let Err(denied) = self.view_authority() {
+            return Ok(Err(denied));
+        }
+        self.environment.staged_view().hide_block_outline = !visible;
         Ok(Ok(()))
     }
 

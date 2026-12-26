@@ -71,6 +71,14 @@ All in `mod_api::presentation`. An empty span list leaves that surface native, s
 
 `set_item_scales` replaces your mod's list of dropped-item sizes. Each row names an item `identifier` and a factor from `MIN_ITEM_SCALE` (0.1) to `MAX_ITEM_SCALE` (8) that multiplies the native size. A list holds at most `MAX_ITEM_SCALES` (64) rows with distinct identifiers; an invalid row refuses the whole list. Only the drawing changes, not the item's position or pickup.
 
+`set_item_pose` changes how every dropped item moves: `spin` multiplies the native turning, up to `MAX_ITEM_SPIN` (4), and 0 leaves each item facing its own way; `hover` keeps that share of the native height above the ground, and 0 rests items on it; `tilt` leans flat items back by up to 90 degrees while blocks stay level. The earliest loaded mod's pose applies.
+
+## Paper doll and player list
+
+`set_paper_doll(shown)` keeps the small player model in the corner drawn while `true` and hides it while `false`. None leaves it to the game, which shows it for a moment while the player sneaks, flies or changes armor. The player's own setting to hide it still applies.
+
+`set_player_list_style(style)` changes how the held player list is drawn: rows before another column starts, row height, both opacities and whether heads show. None restores the native look. For both calls the earliest loaded mod's value applies.
+
 ## GUI scale
 
 `set_gui_scale` sets the physical pixels per GUI unit for the HUD and every menu, whole or fractional, from `MIN_GUI_SCALE` (0.5) to `MAX_GUI_SCALE` (8). The client lowers a scale above 1 to fit the window, and never touches the player's saved setting. Unlike the other calls it is not retained. Call it in every `frame`, with or without a world:

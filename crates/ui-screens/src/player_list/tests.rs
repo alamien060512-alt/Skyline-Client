@@ -13,6 +13,8 @@ impl TextureSource for Measure {
     }
 }
 
+const MAX_ROWS: usize = ui::mod_presentation::MAX_PLAYER_LIST_ROWS as usize;
+
 fn row(name: &str, badged: bool) -> RosterRow {
     RosterRow {
         name: Arc::from(name),
@@ -31,21 +33,9 @@ fn names(count: usize) -> Vec<RosterRow> {
 /// Renders the list's current data at a fixed test geometry.
 fn render(list: &mut PlayerList) -> Vec<json_ui::DrawNode> {
     list.bind_rows(80., &Measure);
-    let context = Context::default()
-        .with_var("row_height", serde_json::json!(ROW_HEIGHT))
-        .with_var("row_background_height", serde_json::json!(ROW_HEIGHT - 1.0))
-        .with_var("title_top", serde_json::json!(4.0 + list.header_height()))
-        .with_var(
-            "grid_top",
-            serde_json::json!(ROW_HEIGHT + 8.0 + list.header_height()),
-        )
-        .with_var("cell_width", serde_json::json!(80))
-        .with_var("head_size", serde_json::json!(HEAD_WIDTH - 1.0))
-        .with_var("name_offset", serde_json::json!(2.0 + HEAD_WIDTH))
-        .with_var("name_width", serde_json::json!("100% - 26px"))
-        .with_var("panel_width", serde_json::json!(164))
-        .with_var("panel_height", serde_json::json!(122))
-        .with_var("cinnabar_badge_texture", serde_json::json!(CINNABAR_BADGE));
+    let context = list
+        .variables(80., 0., list.dimensions[1])
+        .with_var("panel_width", serde_json::json!(164));
     let env = LayoutEnv {
         text: &Measure,
         textures: &Measure,
@@ -85,6 +75,29 @@ fn list_fills_down_columns_and_never_shows_padding_as_a_player() {
     assert!(find("Player01").y > find("Player00").y);
     assert!(find("Player12").x > find("Player00").x);
     assert_eq!(find("Player12").y, find("Player00").y);
+}
+
+#[test]
+fn a_style_spaces_rows_hides_heads_and_sets_opacities() {
+    let mut list = PlayerList::new();
+    list.refresh(&names(3), MAX_ROWS);
+    let plain = render(&mut list);
+    list.set_style(PlayerListStyle {
+        row_height: 14.0,
+        background_opacity: 0.0,
+        heads: false,
+        ..Default::default()
+    });
+    let styled = render(&mut list);
+    let name = |nodes: &[json_ui::DrawNode], name: &str| {
+        let named = |node: &&json_ui::DrawNode| matches!(&node.draw, Draw::Text { text, .. } if text == name);
+        nodes.iter().find(named).unwrap().dest
+    };
+    let step = |nodes: &[json_ui::DrawNode]| name(nodes, "Player01").y - name(nodes, "Player00").y;
+    assert_eq!((step(&plain), step(&styled)), (9.0, 14.0));
+    let left = |nodes: &[json_ui::DrawNode]| name(nodes, "Player00").x;
+    assert_eq!(left(&plain) - left(&styled), HEAD_WIDTH);
+    assert!(styled.len() < plain.len());
 }
 
 #[test]

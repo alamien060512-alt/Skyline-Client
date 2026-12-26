@@ -249,17 +249,3 @@ kind = "unverified"
 paths = ["mods/essentials/src/guest.rs", "app/src/modding/builtin.rs"]
 summary = "The built-in mod has run only in the host tests and offline renders, never in a joined world or on Android."
 closes_when = "Its menu, HUD editor and each module pass in a populated world on desktop and on a phone."
-
-[[gap]]
-id = "mod-api-essentials-missing-modules"
-kind = "defect"
-paths = ["mods/essentials/src/modules.rs"]
-summary = "The built-in mod has no chat replies, memory, paperdoll, biome, particle, item physics, motion blur, held light, minimap, player list or sky modules, because the host exposes no capability they could use."
-closes_when = "Each has a generic host capability and a module that uses it."
-
-[[gap]]
-id = "mod-api-essentials-double-outline"
-kind = "defect"
-paths = ["mods/essentials/src/outline.rs"]
-summary = "The native block outline still draws under the built-in mod's own outline."
-closes_when = "A mod can suppress the native outline while it draws one."

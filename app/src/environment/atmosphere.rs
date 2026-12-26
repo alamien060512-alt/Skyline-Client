@@ -103,6 +103,10 @@ pub(crate) fn update_atmosphere_frame(
                 .as_deref()
                 .and_then(|server| server.weather)
         });
+    let sky_tint = preferences
+        .mods
+        .as_deref()
+        .and_then(|mods| mods.view.sky_tint);
     let mod_fog = preferences.mods.as_deref().map(|mods| mods.fog);
     let client_part_fog = preferences.server.as_deref().map(|server| server.fog);
     let fog_suppression = mod_fog
@@ -182,8 +186,9 @@ pub(crate) fn update_atmosphere_frame(
         ),
     };
     let (blindness, darkness) = (vision.blindness, vision.darkness * darkness_scale);
-    let next_frame = next_frame
-        .with_camera_environment(*view_inputs)
+    let next_frame = next_frame.with_camera_environment(*view_inputs);
+    let next_frame = sky_tint
+        .map_or(next_frame, |tint| next_frame.with_sky_tint(tint))
         .with_cloud_renderer_ticks(renderer_ticks)
         .with_lightning_flash(if weather_override.is_some() {
             0.

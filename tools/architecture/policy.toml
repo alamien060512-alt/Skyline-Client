@@ -1375,6 +1375,16 @@ reason = "A JSON-UI property name in the menu document, not a block state."
 
 [[identifier_literal_exceptions]]
 path = "mods/essentials/src/modules.rs"
+literal = "height"
+reason = "The option id of the tab list's row height, not a block state."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
+literal = "tip"
+reason = "The option id of the switch that sends /tip after a game, not a block state."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
 literal = "air"
 reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
 

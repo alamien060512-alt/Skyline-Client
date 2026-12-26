@@ -21,6 +21,8 @@ Most `player-state` reads need the `player_state` grant; actor and actor-life re
 | `read_sidebar` | The resolved sidebar title and ordered rows, when the server has one |
 | `read_ping` | Measured upstream round-trip milliseconds |
 | `read_fps` | Measured completed client frames per real second, never the configured limit |
+| `read_memory` | Physical memory in bytes that this client occupies and the device has, measured about once a second; none where the platform does not report it |
+| `read_biome` | The identifier of the biome at the camera; none outside a world or where the server names no such biome |
 
 Players among actors need the `players` grant, other actors need `entities`; rows you cannot see are filtered before the requested prefix is taken. `read_actor_lives` returns one optional result per requested runtime id, including actors beyond the nearby-actor limit. `read_snapshot` and its revision family are available while a screen owns input, because they carry no camera, interaction or packet authority. All these imports share an allowance of 8 reads (`MAX_IMPORT_WRITES` in `mod-host`), including denied calls; a ninth traps the callback. The host renews it with the frame lifecycle, so event callbacks between resets share that allowance too. Prefer the narrow read: check `read_revisions` and only re-read equipment when its token moved, instead of pulling a full snapshot every frame.
 
@@ -49,6 +51,9 @@ The `environment` interface changes local presentation only, never server state:
 - `set_time_override(ticks)` fixes visual time to 0–23999 ticks; none restores the tracked server clock. Needs `environment`.
 - `set_weather_override(clear | rain | thunder)` sets the local visual weather target; none restores tracked server weather. Needs `environment`.
 - `set_fullbright(enabled)` retains a local lighting override and needs the separate `fullbright` grant. Server light data is unchanged.
+- `set_particle_density(scale)` retains a multiplier from 0 to `MAX_PARTICLE_DENSITY` (10) for one-shot particle bursts, such as critical hits and broken blocks; none restores 1. Torches, weather and other continuous effects keep their native rate. The earliest loaded mod's value applies. Needs `environment` of a personal mod.
+- `set_sky_tint(tint)` turns the sky, its horizon and the distance fog seen in air towards a color, by a strength from 0 to 1; none restores the native sky. They keep their own brightness, so nights stay dark. The earliest loaded mod's tint applies. Needs `environment` of a personal mod.
+- `set_block_outline(visible)` hides the native outline or highlight of the targeted block while `false`, for a mod that draws its own; targeting is unchanged. Any loaded mod can hide it. Needs `environment` of a personal mod.
 - `set_fog_suppression(mediums)` retains the camera mediums whose distance fog the view skips: `air`, `water`, `lava` and `powder-snow`. The empty set restores native fog. Needs `environment`. `air` covers every dimension, so a mod that clears only Nether fog reads the dimension and sets it there. Requests from loaded mods combine; no mod owns fog as one owns time and weather. Blindness and darkness bring the native fog back while active. Server boss fog and the screen overlays in water and lava stay.
 
 `examples/mods/time-changer` is a complete tour of the time override.

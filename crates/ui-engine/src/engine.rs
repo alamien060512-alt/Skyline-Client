@@ -40,6 +40,7 @@ pub mod pixel_snap;
 mod render;
 mod retained_paint;
 pub use retained_paint::RetainedPaint;
+mod cells;
 mod rounded;
 pub mod screen;
 pub mod screen_cache;
@@ -650,7 +651,7 @@ impl Canvas<'_> {
         Ok(id)
     }
 
-    /// Hands `node` to the frame's renderers, then to the engine's own: vector paths, rounded
+    /// Hands `node` to the frame's renderers, then to the engine's own: vector paths, cell grids, rounded
     /// chrome, fills, messaging art, named profile images, name tags and banners. Others draw
     /// nothing.
     fn custom(
@@ -669,6 +670,7 @@ impl Canvas<'_> {
             json_ui::vector_path::RENDERER => self
                 .vector_path(data, dest, &alpha)
                 .map(|visual| (visual, dest)),
+            json_ui::cells::RENDERER => self.cells(data, &alpha).map(|visual| (visual, dest)),
             json_ui::rounded::RENDERER => {
                 self.rounded_shadow(data, dest, &alpha)?;
                 self.rounded_rectangle(data, dest, &alpha)

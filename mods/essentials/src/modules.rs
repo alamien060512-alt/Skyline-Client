@@ -99,6 +99,20 @@ pub const COLORS: [(&str, [f32; 3]); 10] = [
     ("Black", [0.0, 0.0, 0.0]),
 ];
 
+/// Messages the chat module can send when a game ends and when it starts.
+pub const GG: &[&str] = &["gg", "GG", "Good game!", "gg wp"];
+pub const GL: &[&str] = &["gl", "GL HF", "Good luck!", "glhf everyone"];
+/// The slider's end, which the client also accepts at most.
+const MOST_PARTICLES: f32 = mod_api::MAX_PARTICLE_DENSITY;
+const FASTEST_SPIN: f32 = mod_api::presentation::MAX_ITEM_SPIN;
+
+/// Blocks along each side of one minimap cell.
+pub const ZOOMS: [(&str, i32); 3] = [("1", 1), ("2", 2), ("4", 4)];
+const ZOOM_NAMES: &[&str] = &[ZOOMS[0].0, ZOOMS[1].0, ZOOMS[2].0];
+
+/// Rows the list of players holds in one column.
+const MOST_ROWS: f32 = mod_api::presentation::MAX_PLAYER_LIST_ROWS as f32;
+
 const COLOR_NAMES: &[&str] = &{
     let mut names = [""; COLORS.len()];
     let mut index = 0;
@@ -249,7 +263,7 @@ pub const MODULES: &[Module] = &[
         "Keystrokes",
         "Movement keys and mouse buttons as you press them",
         true,
-        ([0, 0], [4.0, 64.0]),
+        ([0, 0], [4.0, 74.0]),
         &[
             SCALE,
             toggle("mouse", "Mouse buttons", true),
@@ -319,9 +333,18 @@ pub const MODULES: &[Module] = &[
             SCALE,
             PLATE,
             toggle("facing", "Facing", true),
+            toggle("biome", "Biome", true),
             toggle("nether", "Nether or Overworld equivalent", false),
             toggle("hide", "Hide the game's line", true),
         ],
+    ),
+    widget(
+        "memory",
+        "Memory",
+        "Memory the game uses",
+        false,
+        ([2, 0], [-4.0, 68.0]),
+        &[SCALE, PLATE, toggle("percent", "Percent", false)],
     ),
     widget(
         "ping",
@@ -388,6 +411,26 @@ pub const MODULES: &[Module] = &[
             toggle("scores", "Score numbers", true),
             toggle("hide", "Hide it completely", false),
         ],
+    ),
+    feature(
+        Category::Hud,
+        "tab_list",
+        "Tab List",
+        "How the list of players looks",
+        &[
+            slider("rows", "Rows in a column", 20.0, 5.0, MOST_ROWS, 1.0),
+            slider("height", "Row height", 9.0, 9.0, 18.0, 1.0),
+            slider("back", "Background", 0.8, 0.0, 1.0, 0.05),
+            slider("row", "Row background", 0.25, 0.0, 1.0, 0.05),
+            toggle("heads", "Heads", true),
+        ],
+    ),
+    feature(
+        Category::Hud,
+        "paperdoll",
+        "Paperdoll",
+        "Keeps your character in the corner of the screen",
+        &[choice("show", "Show", 0, &["Always", "Never"])],
     ),
     under(
         widget(
@@ -457,6 +500,31 @@ pub const MODULES: &[Module] = &[
     ),
     feature(
         Category::Visual,
+        "particles",
+        "Particle Multiplier",
+        "More or fewer particles from hits and broken blocks",
+        &[slider("amount", "Amount", 2.0, 0.0, MOST_PARTICLES, 0.5)],
+    ),
+    feature(
+        Category::Visual,
+        "item_physics",
+        "Item Physics",
+        "Dropped items lie on the ground instead of spinning",
+        &[
+            toggle("flat", "Lie flat", true),
+            toggle("hover", "Hover", false),
+            slider("spin", "Spin", 0.0, 0.0, FASTEST_SPIN, 0.25),
+        ],
+    ),
+    feature(
+        Category::Visual,
+        "motion_blur",
+        "Motion Blur",
+        "Smears the view as you turn",
+        &[slider("strength", "Strength", 0.5, 0.1, 1.0, 0.05)],
+    ),
+    feature(
+        Category::Visual,
         "hit_color",
         "Hit Color",
         "Color of the flash when something is hurt",
@@ -515,6 +583,22 @@ pub const MODULES: &[Module] = &[
             toggle("beams", "Beams", true),
         ],
     ),
+    under(
+        widget(
+            "map",
+            "Minimap",
+            "The land around you, and a larger map on a key",
+            false,
+            ([2, 0], [-4.0, 86.0]),
+            &[
+                SCALE,
+                choice("zoom", "Blocks per cell", 0, ZOOM_NAMES),
+                toggle("points", "Show waypoints", true),
+                key("key", "Large map key", "KeyM"),
+            ],
+        ),
+        Category::World,
+    ),
     feature(
         Category::World,
         "time",
@@ -531,6 +615,16 @@ pub const MODULES: &[Module] = &[
     ),
     feature(
         Category::World,
+        "sky",
+        "Sky Color",
+        "Colors the sky and horizon",
+        &[
+            color(8),
+            slider("strength", "Strength", 0.6, 0.1, 1.0, 0.05),
+        ],
+    ),
+    feature(
+        Category::World,
         "fog",
         "No Fog",
         "Removes distance fog",
@@ -538,6 +632,19 @@ pub const MODULES: &[Module] = &[
             toggle("air", "In air", true),
             toggle("water", "Under water", true),
             toggle("lava", "In lava", false),
+        ],
+    ),
+    feature(
+        Category::Player,
+        "auto_gg",
+        "Auto GG",
+        "Sends a message when a game starts or ends",
+        &[
+            toggle("gg", "When it ends", true),
+            choice("gg_text", "Ending message", 0, GG),
+            toggle("gl", "When it starts", false),
+            choice("gl_text", "Starting message", 0, GL),
+            toggle("tip", "Tip everyone afterwards", false),
         ],
     ),
     feature(

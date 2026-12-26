@@ -17,6 +17,7 @@ mod anim;
 mod bind;
 mod bound_tree;
 mod catalog;
+pub mod cells;
 mod component;
 mod context;
 mod emit;

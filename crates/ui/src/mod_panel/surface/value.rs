@@ -26,6 +26,15 @@ pub enum SurfaceValue {
     /// point the host projects every frame to an `[x, y]` GUI offset from the root's top
     /// left, with a bool `<name>_visible` companion.
     Project(ProjectValue),
+    /// `{"cells":".."}`: the text of a `cinnabar_cells` grid, longer than a label may be.
+    Cells(CellsValue),
+}
+
+/// The wire wrapper of a cell grid's text.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CellsValue {
+    pub cells: String,
 }
 
 /// The wire wrapper of an item value.
@@ -90,6 +99,10 @@ impl SurfaceValue {
             }
             Self::Item(ItemValue { item }) => item.valid(),
             Self::Project(ProjectValue { project, .. }) => project.valid(),
+            Self::Cells(CellsValue { cells }) => {
+                cells.len() <= json_ui::cells::MAX_CELLS
+                    && cells.bytes().all(|byte| (b' '..=b'~').contains(&byte))
+            }
         };
         if valid {
             Ok(())
@@ -194,6 +207,16 @@ mod tests {
     /// Parses one wire value.
     fn value(json: serde_json::Value) -> Result<SurfaceValue, serde_json::Error> {
         serde_json::from_value(json)
+    }
+
+    #[test]
+    fn cell_grids_may_be_longer_than_labels_but_stay_bounded() {
+        let grid = |length: usize| json!({"cells":"0".repeat(length)});
+        let limit = json_ui::cells::MAX_CELLS;
+        assert!(value(grid(limit)).unwrap().validate().is_ok());
+        assert!(value(grid(limit + 1)).unwrap().validate().is_err());
+        assert!(value(json!({"cells":"0\n"})).unwrap().validate().is_err());
+        assert!(value(json!("0".repeat(limit))).unwrap().validate().is_err());
     }
 
     #[test]

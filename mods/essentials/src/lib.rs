@@ -9,11 +9,13 @@ pub mod format;
 #[cfg(target_arch = "wasm32")]
 mod guest;
 pub mod hud;
+pub mod map;
 pub mod menu;
 pub mod modules;
 pub mod observed;
 pub mod outline;
 pub mod overrides;
+pub mod replies;
 pub mod share;
 pub mod table;
 pub mod tracking;

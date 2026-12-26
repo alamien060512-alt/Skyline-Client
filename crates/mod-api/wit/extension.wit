@@ -185,6 +185,25 @@ interface presentation {
     /// Retained; replaces every item scale from this mod, at most `MAX_ITEM_SCALES` rows with
     /// distinct identifiers. An empty list restores native sizes.
     set-item-scales: func(scales: list<item-scale>) -> result<_, string>;
+    /// How dropped items are drawn, as factors of their native motion. `spin` is 0 to
+    /// `MAX_ITEM_SPIN` and 0 leaves each item facing its own way. `hover` is 0 to 1 and 0 rests
+    /// items on the ground. `tilt` leans flat items back from upright, 0 to 90 degrees; blocks
+    /// stay level. Pickup and the item's position are unchanged.
+    record item-pose { spin: f32, hover: f32, tilt: f32 }
+    /// Retained; the earliest loaded mod's pose applies, and none restores the native one.
+    set-item-pose: func(pose: option<item-pose>) -> result<_, string>;
+    /// Retained: true keeps the HUD's native player figure drawn, false hides it, and none
+    /// leaves it to the game, which shows it for a moment while the player sneaks, flies or
+    /// changes armor. The player's own setting to hide it still applies. The earliest loaded
+    /// mod's value applies.
+    set-paper-doll: func(shown: option<bool>) -> result<_, string>;
+    /// How the held player list is drawn. `max-rows` is 1 to `MAX_PLAYER_LIST_ROWS` before the
+    /// list starts another column, `row-height` is `MIN_PLAYER_LIST_ROW_HEIGHT` to
+    /// `MAX_PLAYER_LIST_ROW_HEIGHT` GUI units, and the opacities are 0 to 1.
+    record player-list-style { max-rows: u32, row-height: f32, background-opacity: f32,
+        row-opacity: f32, heads: bool }
+    /// Retained; the earliest loaded mod's style applies, and none restores the native one.
+    set-player-list-style: func(style: option<player-list-style>) -> result<_, string>;
     /// Physical pixels per GUI unit for every HUD and menu, `MIN_GUI_SCALE` to `MAX_GUI_SCALE`,
     /// whole or fractional. The client lowers a scale above 1 to fit the window, and the player's
     /// saved setting is unchanged. Holds until the next completed `frame` callback, in or out of a
@@ -356,6 +375,13 @@ interface player-state {
     read-world: func() -> result<option<world-observation>, string>;
     /// Measured completed client frames per real second, never the configured limit.
     read-fps: func() -> result<option<f32>, string>;
+    /// Physical memory in bytes: what this client occupies and what the device has.
+    record client-memory { used: u64, total: u64 }
+    /// Measured about once a second; none where the platform does not report it.
+    read-memory: func() -> result<option<client-memory>, string>;
+    /// The identifier of the biome at the camera, such as `minecraft:plains`; none outside a
+    /// world or where the server names no such biome.
+    read-biome: func() -> result<option<string>, string>;
     /// Ordered, resolved sidebar names; none when the server has no sidebar.
     read-sidebar: func() -> result<option<sidebar>, string>;
     /// Requires the player-state grant. None outside the current connected session.
@@ -793,6 +819,21 @@ interface environment {
     /// bring the native fog back while active, and server boss fog still applies. Requires the
     /// environment grant.
     set-fog-suppression: func(mediums: fog-mediums) -> result<_, string>;
+    /// Retained local multiplier for one-shot particle bursts such as critical hits, breaking
+    /// blocks and effects the server spawns: 0 to `MAX_PARTICLE_DENSITY`, and none restores 1.
+    /// Continuous effects such as torches and weather keep their native rate. The earliest
+    /// loaded mod's value applies. Requires the environment grant of a personal mod.
+    set-particle-density: func(scale: option<f32>) -> result<_, string>;
+    /// A colour in 0 to 1 channels, and how far the sky turns to it, 0 to 1.
+    record sky-tint { r: f32, g: f32, b: f32, strength: f32 }
+    /// Retained: turns the sky, its horizon and the distance fog seen in air towards a colour.
+    /// They keep their own brightness, so nights stay dark. None restores the native sky. The
+    /// earliest loaded mod's tint applies. Requires the environment grant of a personal mod.
+    set-sky-tint: func(tint: option<sky-tint>) -> result<_, string>;
+    /// Retained: false hides the native outline or highlight of the targeted block, such as
+    /// while the mod draws its own, and true restores it. It stays hidden while any loaded mod
+    /// hides it. Requires the environment grant of a personal mod.
+    set-block-outline: func(visible: bool) -> result<_, string>;
 }
 
 /// Explicit local gameplay capabilities; no raw packet access.
@@ -911,6 +952,12 @@ interface gameplay {
 
     /// Sent as a player command request after frame returns; the command must be granted by name.
     request-command: func(command: string) -> result<_, string>;
+
+    /// Requires `chat`. Sends a line of chat as the player after the frame returns, through the
+    /// chat box's own queue and rate limit, so it may be dropped. Text is 1 to
+    /// `MAX_SENT_CHAT_BYTES` of printable characters and never a slash command. Lines count
+    /// toward the same limits per frame and second as commands.
+    send-chat: func(text: string) -> result<_, string>;
 
     /// Requires `audio`. Requests a non-positional sound once when this frame commits.
     /// The name must be nonempty, contain only `[a-z0-9._-]` and fit in `MAX_SOUND_NAME_BYTES`.

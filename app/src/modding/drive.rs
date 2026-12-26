@@ -21,6 +21,7 @@ pub(super) struct ModObservation<'w, 's> {
         With<client_presentation::camera::FlyCamera>,
     >,
     frame_rate: Local<'s, presentation_facts::FrameRate>,
+    client_facts: client_facts::Observer<'w, 's>,
     module_observer: Local<'s, module_observations::ModuleObserver>,
     terrain: Local<'s, terrain::TerrainSampling>,
     actor_style: Option<ResMut<'w, client_presentation::actor_publication::ActorPresentationStyle>>,
@@ -67,6 +68,7 @@ pub(super) fn drive_mod(
         mut drawing,
         cameras,
         mut frame_rate,
+        mut client_facts,
         mut module_observer,
         mut terrain,
         mut actor_style,
@@ -319,6 +321,7 @@ pub(super) fn drive_mod(
         Vec::new()
     };
     let fps = frame_rate.sample(std::time::Instant::now());
+    extension.hosts.set_client_facts(client_facts.read(now));
     // Taking the snapshot writes only the sidebar projection's cache, which a build refreshes too.
     let sidebar = world_observation
         .as_ref()
@@ -631,6 +634,13 @@ pub(super) fn drive_mod(
     gameplay.apply_control_modes(merged.control_modes);
     gameplay.apply_movement_input(merged.movement_input, captured && !absorbed, &ui);
     send_commands(network.as_deref(), ui.session_id(), merged.commands);
+    if !merged.chat.is_empty() {
+        send_chat(
+            &mut ui,
+            merged.chat,
+            u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX),
+        );
+    }
     if let Some(mut cues) = cues {
         cues.0 = merged.cues;
     }
@@ -669,6 +679,7 @@ pub(super) fn drive_mod(
     if let Some(environment) = environment.as_deref_mut() {
         environment.weather = merged.weather_override;
         environment.fog = merged.fog_suppression;
+        environment.view = merged.view;
     }
     *action_scope = world_observation
         .as_ref()

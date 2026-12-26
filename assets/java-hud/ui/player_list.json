@@ -40,7 +40,7 @@
                     "background": {
                       "type": "image",
                       "texture": "textures/ui/Black",
-                      "alpha": 0.78,
+                      "alpha": "$background_opacity",
                       "size": [
                         "100%",
                         "100%"
@@ -52,7 +52,7 @@
                       "type": "label",
                       "size": [
                         "100% - 12px",
-                        "$row_height"
+                        "$line_height"
                       ],
                       "offset": [
                         0,
@@ -86,7 +86,7 @@
                       "type": "label",
                       "size": [
                         "100% - 12px",
-                        "$row_height"
+                        "$line_height"
                       ],
                       "offset": [
                         0,
@@ -155,7 +155,7 @@
         "background": {
           "type": "image",
           "texture": "textures/ui/Black",
-          "alpha": 0.25,
+          "alpha": "$row_opacity",
           "size": [
             "100% - 5px",
             "$row_background_height"
@@ -168,13 +168,14 @@
         "head": {
           "type": "image",
           "texture": "#player_head",
+          "visible": "$heads",
           "size": [
             "$head_size",
             "$head_size"
           ],
           "offset": [
             2,
-            0
+            "$head_top"
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",

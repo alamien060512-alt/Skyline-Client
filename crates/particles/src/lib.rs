@@ -5,6 +5,7 @@ pub mod actor;
 mod atlas;
 mod brush_dust;
 mod def;
+mod density;
 mod dragon_egg;
 mod draw;
 mod emitter;

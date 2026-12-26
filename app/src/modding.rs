@@ -39,11 +39,13 @@ pub(crate) mod block_geometry;
 mod block_search;
 mod builtin;
 mod chat_handler;
+mod client_facts;
 pub(crate) mod drawing_policy;
 mod drive;
 
 use drive::drive_mod;
 mod environment_loader;
+mod fabric;
 mod library;
 mod local_terrain;
 mod marketplace;
@@ -294,6 +296,9 @@ pub(crate) fn configure_from_environment(app: &mut App) {
         {
             warn!("Built-in mod not installed: {error}");
         }
+        if let Ok(layout) = &layout {
+            fabric::install_in_background(layout);
+        }
         match layout.and_then(|layout| {
             registration::Watcher::start(layout.user_config_root.clone())
                 .map(|watcher| (layout, watcher))
@@ -470,6 +475,7 @@ fn install(app: &mut App, mut hosts: Vec<ModHost>) {
     app.insert_resource(crate::environment::ModEnvironment {
         weather: host.weather_override(),
         fog: host.fog_suppression(),
+        view: host.view_changes(),
     });
     let mut runtime = ModRuntime::new(host, metadata);
     for (host, metadata) in hosts {
@@ -613,6 +619,15 @@ type ModOutputs<'w> = (
     Option<ResMut<'w, ModCueFeed>>,
     Option<ResMut<'w, crate::item_use::ModItemUsePolicy>>,
 );
+
+/// Chat lines join the player's own queue, so its order and rate limit cover both.
+fn send_chat(ui: &mut client_ui::ui_runtime::UiRuntime, lines: Vec<String>, now_millis: u64) {
+    for line in lines {
+        if let Err(error) = ui.queue_mod_chat_message(&line, now_millis) {
+            warn!("Cinnabar extension chat dropped: {error:?}");
+        }
+    }
+}
 
 /// Granted commands travel the session-fenced UI packet lane as vanilla command requests.
 fn send_commands(

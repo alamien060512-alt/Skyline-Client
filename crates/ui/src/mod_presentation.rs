@@ -2,7 +2,7 @@
 //!
 //! Each mod retains one [`ModPresentation`]. The client merges every active mod's output in load
 //! order into one [`Presentation`]: the earliest mod that sets a single policy (nametag style,
-//! nametag rules, the tint rules of one actor state, chat actions) owns it; annotations are
+//! nametag rules, the tint rules of one actor state, chat actions, item pose) owns it; annotations are
 //! owned per runtime ID and surface by the earliest mod whose grants admit that actor's kind;
 //! dropped-item scales are owned per identifier by the earliest mod naming it; tooltip lines are
 //! appended in load order.
@@ -37,6 +37,13 @@ pub const MAX_ITEM_SCALES: usize = 64;
 /// Bounds of one dropped-item scale.
 pub const MIN_ITEM_SCALE: f32 = 0.1;
 pub const MAX_ITEM_SCALE: f32 = 8.0;
+/// Most a mod speeds up the turning of dropped items.
+pub const MAX_ITEM_SPIN: f32 = 4.0;
+/// Most rows in one column of the player list.
+pub const MAX_PLAYER_LIST_ROWS: u32 = 20;
+/// Bounds of one player-list row, whose text needs the smallest.
+pub const MIN_PLAYER_LIST_ROW_HEIGHT: f32 = 9.0;
+pub const MAX_PLAYER_LIST_ROW_HEIGHT: f32 = 18.0;
 /// Bounds of a mod's GUI scale, which the window's size can lower further.
 pub const MIN_GUI_SCALE: f32 = 0.5;
 pub const MAX_GUI_SCALE: f32 = 8.0;
@@ -75,6 +82,63 @@ fn item_identifier(identifier: &str) -> bool {
 pub fn validate_item_scale(identifier: &str, scale: f32) -> Result<(), String> {
     if !item_identifier(identifier) || !(MIN_ITEM_SCALE..=MAX_ITEM_SCALE).contains(&scale) {
         return Err("invalid item scale".into());
+    }
+    Ok(())
+}
+
+/// How dropped items are drawn, as factors of their native motion.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ItemPose {
+    pub spin: f32,
+    /// How much of the native height above the ground remains.
+    pub hover: f32,
+    /// Degrees flat items lean back from upright.
+    pub tilt: f32,
+}
+
+/// Bounds a dropped-item pose. NaN is in no range, so it is rejected.
+pub fn validate_item_pose(pose: ItemPose) -> Result<(), String> {
+    if !(0.0..=MAX_ITEM_SPIN).contains(&pose.spin)
+        || !(0.0..=1.0).contains(&pose.hover)
+        || !(0.0..=90.0).contains(&pose.tilt)
+    {
+        return Err("item pose is out of bounds".into());
+    }
+    Ok(())
+}
+
+/// How the held player list is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayerListStyle {
+    /// Rows before the list starts another column.
+    pub max_rows: u32,
+    pub row_height: f32,
+    pub background_opacity: f32,
+    pub row_opacity: f32,
+    pub heads: bool,
+}
+
+impl Default for PlayerListStyle {
+    /// The list without a mod.
+    fn default() -> Self {
+        Self {
+            max_rows: MAX_PLAYER_LIST_ROWS,
+            row_height: MIN_PLAYER_LIST_ROW_HEIGHT,
+            background_opacity: 0.78,
+            row_opacity: 0.25,
+            heads: true,
+        }
+    }
+}
+
+/// Bounds a player-list style. NaN is in no range, so it is rejected.
+pub fn validate_player_list_style(style: PlayerListStyle) -> Result<(), String> {
+    if !(1..=MAX_PLAYER_LIST_ROWS).contains(&style.max_rows)
+        || !(MIN_PLAYER_LIST_ROW_HEIGHT..=MAX_PLAYER_LIST_ROW_HEIGHT).contains(&style.row_height)
+        || !(0.0..=1.0).contains(&style.background_opacity)
+        || !(0.0..=1.0).contains(&style.row_opacity)
+    {
+        return Err("player list style is out of bounds".into());
     }
     Ok(())
 }
@@ -263,6 +327,10 @@ pub struct ModPresentation {
     pub chat_actions: Vec<ChatAction>,
     /// Dropped-item size factors by item identifier.
     pub item_scales: BTreeMap<Arc<str>, f32>,
+    pub item_pose: Option<ItemPose>,
+    /// Whether the HUD's player figure is always or never drawn.
+    pub paper_doll: Option<bool>,
+    pub player_list: Option<PlayerListStyle>,
 }
 
 impl ModPresentation {
@@ -340,6 +408,10 @@ pub struct Presentation {
     pub chat_actions: Vec<ChatAction>,
     /// The factor for each scaled item identifier, from the earliest mod naming it.
     pub item_scales: HashMap<Arc<str>, f32>,
+    /// The earliest mod's pose for every dropped item.
+    pub item_pose: Option<ItemPose>,
+    pub paper_doll: Option<bool>,
+    pub player_list: Option<PlayerListStyle>,
 }
 
 impl Presentation {
@@ -386,6 +458,9 @@ impl Presentation {
             if merged.chat_actions.is_empty() {
                 merged.chat_actions.clone_from(&output.chat_actions);
             }
+            merged.item_pose = merged.item_pose.or(output.item_pose);
+            merged.paper_doll = merged.paper_doll.or(output.paper_doll);
+            merged.player_list = merged.player_list.or(output.player_list);
             for (identifier, &scale) in &output.item_scales {
                 merged
                     .item_scales
@@ -753,6 +828,59 @@ mod tests {
     }
 
     /// Mods scaling different items combine; the earliest naming an item decides its size.
+    #[test]
+    fn the_earliest_player_list_style_applies_within_its_bounds() {
+        let style = |max_rows| PlayerListStyle {
+            max_rows,
+            ..Default::default()
+        };
+        let output = |player_list, paper_doll| ModPresentation {
+            player_list,
+            paper_doll,
+            ..Default::default()
+        };
+        let mods = [
+            output(None, Some(false)),
+            output(Some(style(5)), Some(true)),
+            output(Some(style(9)), None),
+        ];
+        let merged =
+            Presentation::merge(mods.iter().map(|output| (ActorGrants::default(), output)));
+        assert_eq!(merged.player_list, Some(style(5)));
+        assert_eq!(merged.paper_doll, Some(false));
+
+        assert!(validate_player_list_style(Default::default()).is_ok());
+        for bad in [
+            style(0),
+            style(MAX_PLAYER_LIST_ROWS + 1),
+            PlayerListStyle {
+                row_height: f32::NAN,
+                ..Default::default()
+            },
+            PlayerListStyle {
+                row_opacity: 1.1,
+                ..Default::default()
+            },
+        ] {
+            assert!(validate_player_list_style(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_earliest_item_pose_applies() {
+        let posed = |spin| ModPresentation {
+            item_pose: Some(ItemPose {
+                spin,
+                hover: 1.0,
+                tilt: 0.0,
+            }),
+            ..Default::default()
+        };
+        let mods = [ModPresentation::default(), posed(0.0), posed(2.0)];
+        let merged = Presentation::merge(mods.iter().map(|output| (Default::default(), output)));
+        assert_eq!(merged.item_pose.map(|pose| pose.spin), Some(0.0));
+    }
+
     #[test]
     fn item_scales_resolve_per_identifier_in_load_order() {
         let scaling = |rows: &[(&str, f32)]| ModPresentation {

@@ -194,6 +194,11 @@ impl ModHost {
         self.instance.take_commands()
     }
 
+    /// Consumes the last successful frame's granted chat lines once.
+    pub fn take_chat(&mut self) -> Vec<String> {
+        self.instance.take_chat()
+    }
+
     /// Consumes the committed vanilla inventory requests once.
     pub fn take_inventory_requests(&mut self) -> Vec<crate::InventoryRequest> {
         self.instance.take_inventory_requests()

@@ -1,16 +1,18 @@
 //! The HUD's JSON-UI document. Every changing value is a binding [`super::Hud`] sets.
 
 use super::{
-    EFFECT_HEIGHT, EFFECTS, GEAR, GEAR_HEIGHT, ICON_ROOM, KEY, KEY_GAP, LINE_HEIGHT, MARKERS,
-    PADDING, ROWS, SPACE_HEIGHT, TEXT_WIDGETS, lines_of,
+    EFFECT_HEIGHT, EFFECTS, GEAR, GEAR_HEIGHT, ICON_ROOM, KEY, KEY_GAP, LARGE_MAP, LINE_HEIGHT,
+    MAP, MAP_BORDER, MARKERS, PADDING, ROWS, SPACE_HEIGHT, TEXT_WIDGETS, lines_of,
 };
+use crate::map::{Colors, SIDE};
 use crate::module;
 use crate::modules::MODULES;
 use crate::table::Table;
-use crate::widgets::{Rgba, bind, holding, named, numbered, panel, plate};
+use crate::widgets::{Rgba, bind, holding, named, numbered, panel, plate, write};
 use serde_json::{Value as Json, json};
 
 const PLATE: Rgba = [0.03, 0.04, 0.07, 0.5];
+const FRAME: Rgba = [0.03, 0.04, 0.07, 0.75];
 
 /// Bindings that hide everything.
 pub(super) fn hidden() -> Table<Json> {
@@ -19,7 +21,16 @@ pub(super) fn hidden() -> Table<Json> {
         .filter(|module| module.place.is_some())
         .map(|module| format!("#{}_on", module.id))
         .chain((0..MARKERS).map(|index| format!("#marker_{index}_on")))
-        .chain(["#cross_on", "#guide_x_on", "#guide_y_on", "#edit"].map(String::from))
+        .chain(
+            [
+                "#cross_on",
+                "#map_large",
+                "#guide_x_on",
+                "#guide_y_on",
+                "#edit",
+            ]
+            .map(String::from),
+        )
         .map(|name| (name, json!(false)))
         .collect()
 }
@@ -35,6 +46,8 @@ pub(super) fn surface(bindings: &Table<Json>) -> String {
         named("armor", armor()),
         named("potions", potions()),
         named("scoreboard", scoreboard()),
+        named("map", minimap()),
+        named("large_map", large_map()),
         named("crosshair", crosshair()),
         named("guide_x", guide("x", json!([0.5, "100%"]))),
         named("guide_y", guide("y", json!(["100%", 0.5]))),
@@ -42,8 +55,43 @@ pub(super) fn surface(bindings: &Table<Json>) -> String {
     controls.extend((0..MARKERS).map(|index| named(&format!("marker_{index}"), marker(index))));
     let mut document = json!({"namespace":"essentials_hud"});
     document["root"] = holding(json!({"type":"panel","size":["100%","100%"]}), controls);
-    json!({"screen":"essentials_hud.root","document":document.to_string(),"bindings":bindings})
-        .to_string()
+    document["cells"] = cells();
+    write(&json!({"screen":"essentials_hud.root","document":write(&document),"bindings":bindings}))
+}
+
+/// What both sizes of the map share.
+fn cells() -> Json {
+    let colors = Colors::default().palette();
+    json!({"type":"custom","renderer":"cinnabar_cells","columns":SIDE,"colors":colors,
+        "anchor_from":"top_left","anchor_to":"top_left",
+        "bindings":[{"binding_name":"#map","binding_name_override":"#cells"}]})
+}
+
+/// The map's cells at `offset`, `side` units wide.
+fn image(offset: f32, side: f32) -> Json {
+    let image = json!({"size":[side,side],"offset":[offset,offset]});
+    panel(
+        [0.0; 2],
+        [0.0; 2],
+        vec![named("image@essentials_hud.cells", image)],
+    )
+}
+
+fn minimap() -> Json {
+    let side = f64::from(MAP + MAP_BORDER * 2.0);
+    let frame = plate([0.0, 0.0], [side, side], 3.0, FRAME);
+    widget(module!("map"), vec![frame, image(MAP_BORDER, MAP)])
+}
+
+/// The same map, larger and in the middle of the screen.
+fn large_map() -> Json {
+    let side = MAP * LARGE_MAP;
+    let outer = f64::from(side + MAP_BORDER * 4.0);
+    let frame = plate([0.0, 0.0], [outer, outer], 6.0, FRAME);
+    let node = json!({"type":"panel","size":[outer,outer],
+        "anchor_from":"center","anchor_to":"center"});
+    let map = image(MAP_BORDER * 2.0, side);
+    shown(holding(node, numbered(vec![frame, map])), "#map_large")
 }
 
 fn shown(node: Json, binding: &str) -> Json {
