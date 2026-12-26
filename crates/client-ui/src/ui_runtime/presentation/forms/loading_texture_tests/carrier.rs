@@ -226,11 +226,21 @@ fn dimension_frame_draws_brand_and_backdrop_without_source_files() {
         (title.min().x() + width * 0.05) as u32,
         (title.min().y() + height * 0.4) as u32,
     );
-    assert!(
-        logo[0] > 100 && logo[0] > logo[1] && logo[0] > logo[2],
-        "{logo:?}"
+    let original = image::load_from_memory(launcher::branding::TITLE)
+        .unwrap()
+        .to_rgba8();
+    let source = original.get_pixel(
+        (original.width() as f32 * 0.05) as u32,
+        (original.height() as f32 * 0.4) as u32,
     );
-    let original = image::load_from_memory(launcher::branding::TITLE).unwrap();
+    assert_eq!(source[3], 255, "the sampled logo pixel is opaque");
+    assert!(
+        logo.0
+            .iter()
+            .zip(source.0)
+            .all(|(drawn, source)| drawn.abs_diff(source) < 24),
+        "{logo:?} is not the logo's {source:?}"
+    );
     let aspect = original.width() as f32 / original.height() as f32;
     assert!((width / height - aspect).abs() < 0.02);
     assert!(
