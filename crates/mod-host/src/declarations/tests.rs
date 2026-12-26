@@ -160,7 +160,7 @@ fn requests_are_optional_validated_and_never_hide_metadata() {
     let mut bytes = empty.clone();
     section(
         &mut bytes,
-        REQUESTED_GRANTS_SECTION,
+        mod_api::REQUESTED_GRANTS_SECTION,
         br#"{"camera":true,"commands":["ability"]}"#,
     );
     let request = read(&bytes).requested.unwrap().unwrap();
@@ -169,7 +169,11 @@ fn requests_are_optional_validated_and_never_hide_metadata() {
     assert!(!ModGrants::default().camera);
     for invalid in [r#"{"root":true}"#, r#"{"commands":["/ability"]}"#] {
         let mut bytes = named(&empty, "Named");
-        section(&mut bytes, REQUESTED_GRANTS_SECTION, invalid.as_bytes());
+        section(
+            &mut bytes,
+            mod_api::REQUESTED_GRANTS_SECTION,
+            invalid.as_bytes(),
+        );
         let declared = read(&bytes);
         assert!(declared.requested.is_err());
         assert_eq!(declared.metadata.name.as_deref(), Some("Named"));
@@ -251,7 +255,7 @@ fn explicit_raw_core_requests_override_native_export_inference() {
         br#"{"packets":true,"controls":false,"camera":false,"players":false}"#,
     ] {
         let mut bytes = module.clone();
-        section(&mut bytes, REQUESTED_GRANTS_SECTION, request);
+        section(&mut bytes, mod_api::REQUESTED_GRANTS_SECTION, request);
         assert_eq!(
             read(&bytes).requested.unwrap().unwrap(),
             serde_json::from_slice::<ModGrants>(request).unwrap()
@@ -260,7 +264,7 @@ fn explicit_raw_core_requests_override_native_export_inference() {
     let mut nested = module;
     section(
         &mut nested,
-        REQUESTED_GRANTS_SECTION,
+        mod_api::REQUESTED_GRANTS_SECTION,
         br#"{"controls":true}"#,
     );
     let mut outer = wat::parse_str("(component)").unwrap();

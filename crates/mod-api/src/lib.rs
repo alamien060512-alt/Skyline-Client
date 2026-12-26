@@ -120,6 +120,8 @@ pub const REVISION_UPDATE_SECTION: &str = "cinnabar:extension/revision-update@1"
 /// Optional top-level component data naming the mod with one stable identifier of
 /// [`is_mod_id`] bytes, such as `example.zoom`. Servers address mods by it.
 pub const MOD_ID_SECTION: &str = "cinnabar:extension/mod-id@1";
+/// The optional top-level component custom section containing a JSON grant request.
+pub const REQUESTED_GRANTS_SECTION: &str = "cinnabar:grants";
 /// Longest stable mod identifier.
 pub const MAX_MOD_ID_BYTES: usize = 128;
 /// Whether `id` can name a mod: 1 to [`MAX_MOD_ID_BYTES`] ASCII letters, digits and `_.:-`.

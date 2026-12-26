@@ -39,7 +39,7 @@ fn requested_component(path: &Path, request: &mod_host::ModGrants) {
             }
         }
     }
-    let name = mod_host::REQUESTED_GRANTS_SECTION;
+    let name = mod_api::REQUESTED_GRANTS_SECTION;
     let mut section = Vec::new();
     length(name.len(), &mut section);
     section.extend_from_slice(name.as_bytes());

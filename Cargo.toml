@@ -58,6 +58,7 @@ members = [
     "examples/mods/render-sample",
     "examples/mods/portal-view",
     "examples/mods/screen-probe",
+    "mods/essentials",
     "crates/protocol",
     "crates/protocol-ids",
     "crates/java-resource-pack",

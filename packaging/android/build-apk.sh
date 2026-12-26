@@ -50,6 +50,11 @@ mkdir -p "$libs" "$stage/assets" "$out/classes" "$out/dex"
 # One commit identifies both the client library and the core, chosen as the Makefile does.
 export CINNABAR_BUILD_COMMIT="${CINNABAR_BUILD_COMMIT:-$(git rev-parse HEAD)}"
 
+# The built-in mod is wasm, so it is built before the Android linker flags apply.
+cargo build --release --locked -p essentials-mod --target wasm32-unknown-unknown
+wasm_target_dir="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+export CINNABAR_BUILTIN_MOD="$wasm_target_dir/wasm32-unknown-unknown/release/essentials_mod.wasm"
+
 # 16 KB pages: Android 15 devices may use them, and every LOAD segment must allow it.
 page_flags='-Wl,-z,max-page-size=16384'
 export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=$page_flags"

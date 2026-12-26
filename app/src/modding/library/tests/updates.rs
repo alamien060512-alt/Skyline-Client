@@ -73,7 +73,7 @@ fn requesting_without_revision(version: &str, source: &str, valid: bool, grants:
     for (name, data) in [
         ("version", version),
         (mod_api::UPDATE_URL_SECTION, source),
-        (mod_host::REQUESTED_GRANTS_SECTION, grants),
+        (mod_api::REQUESTED_GRANTS_SECTION, grants),
     ] {
         section(&mut bytes, name, data.as_bytes());
     }

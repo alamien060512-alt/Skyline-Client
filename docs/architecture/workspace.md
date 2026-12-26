@@ -194,6 +194,7 @@ the SDK for their own host contract; they do not import client runtime authority
 | `examples/mods/render-sample` | `render-sample-mod` | Post-pass and world-decal example; build it to exercise guest rendering. | `mod-render` validates outputs; `render` draws them. |
 | `examples/mods/portal-view` | `portal-view-mod` | Retained block-grid and geometry-clip example; build it to display a three-by-three chunk portal view. | `mod-api` supplies imports; `mod-render` validates grids and clips; `render` submits them. |
 | `examples/mods/screen-probe` | `screen-probe-mod` | Player-mod screen fixture for events, data reads and traps; build it for host contract tests. | `mod-api` defines screens; `mod-host` executes callbacks; `mod-ui` draws them. |
+| `mods/essentials` | `essentials-mod` | Built-in mod: menu, HUD editor and every module they manage. | `mod-api` supplies imports; `ui` types and `mod-ui` check its documents in tests. |
 
 ### Diagnostics, tests and tools
 

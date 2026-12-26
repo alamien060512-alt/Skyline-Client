@@ -25,7 +25,11 @@ pub(super) fn bounded_message(message: &str) -> String {
 
 /// Replaces a JSON file atomically after flushing its complete serialized contents.
 pub(super) fn write_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
-    let bytes = serde_json::to_vec(value)?;
+    write_file(path, &serde_json::to_vec(value)?)
+}
+
+/// Replaces a file atomically after flushing its complete contents.
+pub(in crate::modding) fn write_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| std::io::Error::other("status directory unavailable"))?;
@@ -37,7 +41,7 @@ pub(super) fn write_json(path: &Path, value: &impl Serialize) -> std::io::Result
             .write(true)
             .create_new(true)
             .open(&temporary)?;
-        file.write_all(&bytes)?;
+        file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
         fs::rename(&temporary, path)

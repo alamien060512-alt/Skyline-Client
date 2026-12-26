@@ -2372,6 +2372,7 @@ dependencies = [
  "url",
  "uuid",
  "video-encode",
+ "wasm-encoder 0.247.0",
  "wat",
  "web-time",
  "wgpu",
@@ -4020,6 +4021,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b920e777967421aa5f9bf34f842c0ab6ba19b3bdb4a082946093860f5858879"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "essentials-mod"
+version = "0.4.1"
+dependencies = [
+ "mod-api",
+ "mod-host",
+ "serde_json",
+ "tempfile",
+ "ui",
+ "wit-component",
 ]
 
 [[package]]

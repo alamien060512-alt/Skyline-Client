@@ -691,6 +691,12 @@ allowed_dependencies = ["experience-sdk", "mod-api"]
 forbidden_dependencies = ["protocol", "world"]
 
 [[crates]]
+name = "essentials-mod"
+path = "mods/essentials"
+allowed_dependencies = ["mod-api"]
+forbidden_dependencies = ["protocol", "world"]
+
+[[crates]]
 name = "experience-sdk"
 path = "crates/experience-sdk"
 allowed_dependencies = ["experience-macros"]
@@ -1322,6 +1328,81 @@ path = "crates/experience-sdk/src/lib.rs"
 exports = ["experience_macros::client", "experience_macros::server"]
 
 # Production identity decisions move to the facts owners; unlisted files have a zero budget.
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "clock"
+reason = "The id of the Clock module, which shows the local time, not the clock item."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
+literal = "clock"
+reason = "The id of the Clock module, which shows the local time, not the clock item."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/observed.rs"
+literal = "clock"
+reason = "The id of the Clock module, which shows the local time, not the clock item."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "boots"
+reason = "A diamond armor or sword name shown as the editor's sample when the player wears nothing."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "chestplate"
+reason = "A diamond armor or sword name shown as the editor's sample when the player wears nothing."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "helmet"
+reason = "A diamond armor or sword name shown as the editor's sample when the player wears nothing."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "leggings"
+reason = "A diamond armor or sword name shown as the editor's sample when the player wears nothing."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/hud.rs"
+literal = "sword"
+reason = "A diamond armor or sword name shown as the editor's sample when the player wears nothing."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/menu/layout.rs"
+literal = "color"
+reason = "A JSON-UI property name in the menu document, not a block state."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
+literal = "air"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
+literal = "water"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/modules.rs"
+literal = "lava"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/overrides.rs"
+literal = "air"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/overrides.rs"
+literal = "water"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
+[[identifier_literal_exceptions]]
+path = "mods/essentials/src/overrides.rs"
+literal = "lava"
+reason = "The option id of a fog switch, naming the medium the camera is in, not a block."
+
 [[identifier_literal_exceptions]]
 path = "examples/mods/portal-view/src/lib.rs"
 literal = "minecraft:air"

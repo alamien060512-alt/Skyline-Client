@@ -7,7 +7,7 @@ pub(super) mod removal;
 mod schema;
 pub(super) mod selection;
 mod source;
-mod status;
+pub(super) mod status;
 #[cfg(test)]
 mod tests;
 mod worker;

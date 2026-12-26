@@ -6,8 +6,6 @@ use std::{io::Cursor, path::Path, sync::Arc};
 use ui::mod_metadata::{MAX_VERSION_BYTES, ModMetadata};
 use wasmparser::{ComponentName, KnownCustom, Name, Parser, Payload};
 
-/// The optional top-level component custom section containing a JSON grant request.
-pub const REQUESTED_GRANTS_SECTION: &str = "cinnabar:grants";
 /// Largest JSON permission request accepted by the component loader and pack tool.
 pub const MAX_REQUESTED_GRANTS_BYTES: usize = 16 * 1024;
 /// Byte bounds of the standard metadata fields; a longer field is ignored, not truncated.
@@ -105,7 +103,7 @@ pub(crate) fn bounded_declarations(bytes: &[u8]) -> Result<Declarations> {
             ("version", _) => metadata.version = text(data, MAX_VERSION_BYTES),
             ("authors", _) => metadata.authors = text(data, MAX_AUTHORS_BYTES),
             ("licenses", _) => metadata.licenses = text(data, MAX_LICENSES_BYTES),
-            (REQUESTED_GRANTS_SECTION, _) => grants.push(data),
+            (mod_api::REQUESTED_GRANTS_SECTION, _) => grants.push(data),
             (mod_api::ICON_SECTION, _) => icons.push(data),
             (mod_api::REVISION_UPDATE_SECTION, _) => revision_updates.push(data),
             (mod_api::MOD_ID_SECTION, _) => ids.push(data),

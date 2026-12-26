@@ -166,7 +166,7 @@ fn failed_drawing_restart_is_attempted_once_per_source_and_fence() {
 /// Emits the same executable with a small, explicit drawing request.
 fn requested_component(request: bool) -> Vec<u8> {
     let mut bytes = wat::parse_str(fixture("", "Hello")).unwrap();
-    let name = crate::REQUESTED_GRANTS_SECTION;
+    let name = mod_api::REQUESTED_GRANTS_SECTION;
     let mut payload = vec![name.len() as u8];
     payload.extend_from_slice(name.as_bytes());
     payload.extend_from_slice(if request {

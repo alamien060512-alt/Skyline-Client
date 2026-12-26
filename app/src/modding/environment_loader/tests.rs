@@ -687,7 +687,7 @@ fn worker_sources_retain_loader_consent_before_a_component_requests_drawing() {
     let mut changed = component("Second", None);
     section(
         &mut changed,
-        mod_host::REQUESTED_GRANTS_SECTION,
+        mod_api::REQUESTED_GRANTS_SECTION,
         b"{\"world_draw\":true}",
     );
     std::fs::write(&path, changed).unwrap();
@@ -732,7 +732,7 @@ fn post_component() -> Vec<u8> {
     let mut bytes = wat::parse_str(source).unwrap();
     section(
         &mut bytes,
-        mod_host::REQUESTED_GRANTS_SECTION,
+        mod_api::REQUESTED_GRANTS_SECTION,
         b"{\"render_post\":true}",
     );
     bytes

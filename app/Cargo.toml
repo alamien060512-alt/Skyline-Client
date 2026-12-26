@@ -25,6 +25,7 @@ reads = [
     "crates/render/src/atmosphere.wesl",
     "crates/render/src/cloud.wesl",
     "examples/mods/screen-probe",
+    "mods/essentials/grants.json",
 ]
 
 # No doctests here; skipping rustdoc's pass over the crate saves a full re-parse.
@@ -183,6 +184,11 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+[build-dependencies]
+mod-api = { path = "../crates/mod-api" }
+wasm-encoder = "=0.247.0"
+wit-component.workspace = true
+
 [dev-dependencies]
 base64 = "0.22"
 block-overlay = { path = "../crates/block-overlay", features = ["test-support"] }
@@ -208,6 +214,7 @@ launcher-host = { path = "../crates/launcher-host", features = ["test-support"] 
 launcher = { path = "../crates/launcher", features = ["test-support"] }
 test-time = { path = "../crates/test-time" }
 wit-component.workspace = true
+wasm-encoder = "=0.247.0"
 acceptance = { path = "../crates/acceptance" }
 client-presentation = { path = "../crates/client-presentation", features = ["test-support"] }
 gameplay = { path = "../crates/gameplay", features = ["test-support"] }

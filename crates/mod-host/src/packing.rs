@@ -23,7 +23,7 @@ pub(super) fn pack(source: &str, output: &str, grants: Option<&str>) -> Result<(
 /// Adds a top-level request and uses the host's parser to reject malformed or duplicate grants.
 fn add_request(component: &mut Vec<u8>, request: &[u8]) -> Result<()> {
     let section = wasm_encoder::CustomSection {
-        name: Cow::Borrowed(mod_host::REQUESTED_GRANTS_SECTION),
+        name: Cow::Borrowed(mod_api::REQUESTED_GRANTS_SECTION),
         data: Cow::Borrowed(request),
     };
     component.push(0);

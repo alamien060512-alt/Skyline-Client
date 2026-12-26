@@ -29,6 +29,16 @@ component path. `CINNABAR_MOD_PACKAGE` takes precedence, and `CINNABAR_MOD_SET` 
 select an ordered JSON list. Registered enabled mods run before environment mods.
 The client still needs its normal runtime carriers.
 
+## The built-in mod
+
+[`mods/essentials`](https://github.com/cinnabar-mc/cinnabar/tree/main/mods/essentials) ships inside
+packaged clients and is an ordinary mod: it appears in Settings → Mods, where you can disable it,
+change its permissions or remove it. Right Shift opens its menu; on touch screens, its Mods button
+does. An update replaces its file and keeps your choices, and a removed copy stays removed.
+
+`app/build.rs` packs it when `CINNABAR_BUILTIN_MOD` names its core module, as `make play` and the
+packaging scripts do. A plain `cargo build` has no built-in mod.
+
 ## API and grants
 
 [`extension.wit`](https://github.com/cinnabar-mc/cinnabar/blob/main/crates/mod-api/wit/extension.wit) defines the low-level

@@ -37,6 +37,7 @@ pub(crate) mod anchors;
 pub(crate) mod bindings;
 pub(crate) mod block_geometry;
 mod block_search;
+mod builtin;
 mod chat_handler;
 pub(crate) mod drawing_policy;
 mod drive;
@@ -288,6 +289,11 @@ pub(crate) fn configure_from_environment(app: &mut App) {
         let configured = app.world().contains_resource::<ModRuntime>();
         let layout =
             launcher::install_layout::InstallLayout::discover().map_err(|error| error.to_string());
+        if let Ok(layout) = &layout
+            && let Err(error) = builtin::install(&layout.user_config_root, &layout.mods_dir())
+        {
+            warn!("Built-in mod not installed: {error}");
+        }
         match layout.and_then(|layout| {
             registration::Watcher::start(layout.user_config_root.clone())
                 .map(|watcher| (layout, watcher))
@@ -676,7 +682,7 @@ mod tests {
               (func (export "frame") (canon lift (core func $i "frame"))))"#,
         )
         .unwrap();
-        let name = mod_host::REQUESTED_GRANTS_SECTION;
+        let name = mod_api::REQUESTED_GRANTS_SECTION;
         let request = br#"{"entity_highlight":true}"#;
         component.extend([0, (1 + name.len() + request.len()) as u8, name.len() as u8]);
         component.extend_from_slice(name.as_bytes());
