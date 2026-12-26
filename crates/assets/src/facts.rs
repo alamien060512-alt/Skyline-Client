@@ -8,6 +8,7 @@ pub mod liquid;
 pub mod rules;
 pub use block::{
     ALLOW_BLOCK_IDENTIFIER, BlockFact, BlockFacts, BlockStateIdentity, DENY_BLOCK_IDENTIFIER,
+    RESERVED_BLOCK_NAME,
 };
 mod placement;
 pub use placement::{BLOCK_PLACEMENT_SOURCE_PATH, PlacementRule, SupportKind, placement_catalog};

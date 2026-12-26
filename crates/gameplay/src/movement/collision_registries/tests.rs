@@ -437,6 +437,43 @@ fn session_custom_blocks_append_after_vanilla_ids() {
 }
 
 #[test]
+fn every_vanilla_state_has_one_sequential_id_and_custom_blocks_have_none() {
+    let protocol = active_content_registry_protocol();
+    let records = assets::read_registry_for_protocol(BREG_V2259, protocol).unwrap();
+    let mut registries = bind(
+        BREG_V2259,
+        &synthetic_preg(protocol, BREG_V2259, &records),
+        protocol,
+    )
+    .unwrap();
+    let custom = protocol::CustomBlocks {
+        blocks: vec![custom_block("lifeboat:lucky_block_9nnvjzz", 1)].into(),
+        ..Default::default()
+    };
+    let (range, _) = registries.begin_session_custom_blocks(&custom).unwrap();
+    for record in records
+        .iter()
+        .filter(|record| record.name.as_ref() != assets::facts::RESERVED_BLOCK_NAME)
+    {
+        for (mode, id) in [
+            (assets::NetworkIdMode::Sequential, record.sequential_id),
+            (assets::NetworkIdMode::Hashed, record.network_hash),
+        ] {
+            assert_eq!(
+                registries.vanilla_sequential_id(mode, id),
+                Some(record.sequential_id),
+                "{} {mode:?}",
+                record.name
+            );
+        }
+    }
+    assert_eq!(
+        registries.vanilla_sequential_id(assets::NetworkIdMode::Sequential, range.start),
+        None
+    );
+}
+
+#[test]
 fn remote_palette_rebuilds_admission_and_custom_order_each_session() {
     let protocol = active_content_registry_protocol();
     let records = assets::read_registry_for_protocol(BREG_V2259, protocol).unwrap();

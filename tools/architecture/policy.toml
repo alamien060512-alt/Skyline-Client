@@ -120,6 +120,10 @@ path = "examples/experiences/terminal-client/assets/terminal.png"
 ownership_record = "docs/modding/src/appendix/paired-projects.md"
 
 [[owned_artifacts]]
+path = "Icon.png"
+ownership_record = "THIRD_PARTY_NOTICES.md"
+
+[[owned_artifacts]]
 path = "assets/panorama/"
 ownership_record = "THIRD_PARTY_NOTICES.md"
 
@@ -210,6 +214,11 @@ forbidden_dependencies = ["asset-compiler", "assets"]
 [[crates]]
 name = "zip-footer"
 path = "crates/zip-footer"
+allowed_dependencies = []
+
+[[crates]]
+name = "schematics"
+path = "crates/schematics"
 allowed_dependencies = []
 
 [[crates]]
@@ -598,7 +607,7 @@ test_support_features = ["test-support"]
 [[crates]]
 name = "app"
 path = "app"
-allowed_dependencies = ["session-scope", "session-world", "cosmetics", "test-alloc", "simulation-clock", "actor-animation", "render-scene", "render-mode", "client-shell", "client-interaction", "client-runtime", "client-extensions", "client-packs", "client-state", "first-run", "bootstrap-ui", "crash-monitor", "launcher-host", "bridge", "crash-report", "experience-sdk", "mod-api", "mod-render", "acceptance", "assets", "block-overlay", "chunk-pipeline", "far-terrain", "client-presentation", "client-session", "client-ui", "client-world", "developer-control", "diagnostics", "gameplay", "gilrs", "inventory", "json-ui", "launcher", "libc", "meshing", "mimalloc", "mod-host", "objc2", "objc2-app-kit", "objc2-foundation", "objc2-quartz-core", "oreui", "pack-compiler", "pack-entity-compiler", "particles", "player-state", "protocol", "raw-window-handle", "render", "render-api", "render-model", "shaderpack", "resource-pack", "rich-presence", "semantic-input", "server-experience", "sim", "tracing-chrome", "tracing-tracy", "ui", "ui-engine", "ui-screens", "mod-ui", "update-manifest", "world", "test-time", "pack-runtime", "client-audio", "protocol-ids", "video-encode"]
+allowed_dependencies = ["session-scope", "session-world", "cosmetics", "test-alloc", "simulation-clock", "actor-animation", "render-scene", "render-mode", "client-shell", "client-interaction", "client-runtime", "client-extensions", "client-packs", "client-state", "first-run", "bootstrap-ui", "crash-monitor", "launcher-host", "bridge", "crash-report", "experience-sdk", "mod-api", "mod-render", "acceptance", "assets", "block-overlay", "chunk-pipeline", "far-terrain", "client-presentation", "client-session", "client-ui", "client-world", "developer-control", "diagnostics", "gameplay", "gilrs", "inventory", "json-ui", "launcher", "libc", "meshing", "mimalloc", "mod-host", "objc2", "objc2-app-kit", "objc2-foundation", "objc2-quartz-core", "oreui", "pack-compiler", "pack-entity-compiler", "particles", "player-state", "protocol", "raw-window-handle", "render", "render-api", "render-model", "schematics", "shaderpack", "resource-pack", "rich-presence", "semantic-input", "server-experience", "sim", "tracing-chrome", "tracing-tracy", "ui", "ui-engine", "ui-screens", "mod-ui", "update-manifest", "world", "test-time", "pack-runtime", "client-audio", "protocol-ids", "video-encode"]
 forbidden_dependencies = ["asset-compiler"]
 forbidden_transitive_dependencies = ["asset-compiler"]
 
@@ -1452,6 +1461,36 @@ reason = "Fallback audio material key in sounds.json, independent of the block i
 path = "crates/mod-ui/src/mod_hud_editor/feedback.rs"
 literal = "height"
 reason = "Suffix of the editor's own #measurement_<axis>_height data binding, not a vanilla UI property."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/block_state.rs"
+literal = "attachment"
+reason = "Java Edition block state property in schematic files, not a Bedrock state."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/block_state.rs"
+literal = "candles"
+reason = "Java Edition block state property in schematic files, not a Bedrock state."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/block_state.rs"
+literal = "minecraft:air"
+reason = "Java Edition's air block, which schematic files name, not a Bedrock identifier."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/block_state.rs"
+literal = "orientation"
+reason = "Java Edition block state property in schematic files, not a Bedrock state."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/block_state.rs"
+literal = "rotation"
+reason = "Java Edition block state property in schematic files, not a Bedrock state."
+
+[[identifier_literal_exceptions]]
+path = "crates/schematics/src/verify.rs"
+literal = "candles"
+reason = "Java Edition block state property in schematic files, not a Bedrock state."
 
 [[identifier_literal_exceptions]]
 path = "crates/shaderpack/src/dimensions.rs"

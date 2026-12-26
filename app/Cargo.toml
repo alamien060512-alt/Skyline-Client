@@ -124,6 +124,7 @@ ui-screens = { path = "../crates/ui-screens" }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 test-alloc = { path = "../crates/test-alloc", optional = true }
 mimalloc = { workspace = true, optional = true }
+schematics = { path = "../crates/schematics" }
 client-extensions = { path = "../crates/client-extensions" }
 bootstrap-ui = { path = "../crates/bootstrap-ui" }
 first-run = { path = "../crates/first-run" }

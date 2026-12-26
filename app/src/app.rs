@@ -436,6 +436,7 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
     let local_player_skin = render_scene::startup_timing::measure("local_appearance", || {
         client_shell::player_skin::LocalPlayerSkin::load(&layout, &args.display_name)
     });
+    let schematics_dir = layout.schematics_dir();
     let screenshots_dir = layout.screenshots_dir();
     let shader_compiler = layout.shaderpack_worker.clone();
     let renderer_data_root = layout.user_data_root.clone();
@@ -565,6 +566,7 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
     app.add_systems(Update, crate::window_icon::apply);
     app.add_systems(Update, logging::apply_verbose_setting_changes);
     app.add_plugins(crate::hud_tools::HudToolsPlugin { screenshots_dir });
+    crate::schematic_tools::configure(&mut app, schematics_dir);
     // Account feeds also serve Profile in direct-address and external-socket runs.
     app.init_resource::<client_shell::menu::LauncherCoreSlot>();
     app.add_plugins(render::PresentModePolicyPlugin::new(present_mode_policy));

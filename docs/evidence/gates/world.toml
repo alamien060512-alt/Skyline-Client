@@ -727,3 +727,10 @@ kind = "unverified"
 paths = ["crates/render-model/src/block_entity/beam.rs", "crates/block-overlay/src/compiler/geometry_inputs.rs", "app/src/block_entities.rs"]
 summary = "Cached beacon beams, active block-entity artwork and inherited overlay geometry lack native and full-frame acceptance."
 closes_when = "Matched frames pass and frame cost is recorded."
+
+[[gap]]
+id = "world-schematic-holograms"
+kind = "unverified"
+paths = ["app/src/schematic_tools.rs", "crates/schematics"]
+summary = "Schematic holograms compare Java states through the approximate Bedrock mapping, draw tinted cubes instead of the wanted blocks, and have no rendered or live acceptance."
+closes_when = "A recorded run shows every status for a vanilla build, and the wanted blocks are drawn as models."

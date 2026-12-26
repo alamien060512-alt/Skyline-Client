@@ -63,6 +63,9 @@ pub(crate) fn flush_inventory_network(
 /// without crossing a replaced session.
 pub(crate) fn flush_chat_network(
     #[cfg(not(target_arch = "wasm32"))] mut mods: Option<ResMut<crate::modding::ModRuntime>>,
+    #[cfg(not(target_arch = "wasm32"))] mut schematics: Option<
+        ResMut<crate::schematic_tools::SchematicTools>,
+    >,
     player_runtime: bevy::prelude::Res<client_state::PlayerRuntime>,
     mut runtime: ResMut<UiRuntimeResource>,
     network: Res<NetworkHandle<PackApplication>>,
@@ -82,6 +85,13 @@ pub(crate) fn flush_chat_network(
     #[cfg(not(target_arch = "wasm32"))]
     if runtime.pending_chat_sends().len() > runtime.in_flight_chat_sends() {
         runtime.decide_chat_sends(|request| {
+            // A command to this client never reaches mods or the server.
+            if request.player_authored
+                && let Some(schematics) = schematics.as_deref_mut()
+                && schematics.take_command(&request.message)
+            {
+                return false;
+            }
             mods.as_deref_mut()
                 .and_then(crate::modding::ModRuntime::chat_send_handlers)
                 .is_none_or(|hosts| {

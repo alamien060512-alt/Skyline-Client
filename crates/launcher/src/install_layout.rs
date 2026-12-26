@@ -342,6 +342,12 @@ impl InstallLayout {
         self.user_data_root.join("resource-packs/global")
     }
 
+    /// Schematics the player adds or saves.
+    #[must_use]
+    pub fn schematics_dir(&self) -> PathBuf {
+        self.user_data_root.join("schematics")
+    }
+
     /// Mod components imported through Settings.
     #[must_use]
     pub fn mods_dir(&self) -> PathBuf {

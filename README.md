@@ -58,6 +58,38 @@ Microsoft device code; the token stays in `.local/auth/`, so never share or comm
 
 On Debian/Ubuntu, install `libwayland-dev` and `libudev-dev` first.
 
+### Options and links
+
+| Option | Effect |
+| --- | --- |
+| `--server <host> [--port <port>]` | Join a server on start |
+| `--username <name>` | Name for servers without Xbox sign-in |
+| `--profile <name>` | Keep separate settings, worlds and accounts under this name |
+| `--minecraft-dir <folder>` | Read an existing Minecraft installation from this folder |
+
+`minecraft://connect?serverUrl=<host>&serverPort=<port>` links also join a server. The Windows
+installer, the Linux desktop entry and the Android app offer to open them. On Android a link only
+works while the client is closed.
+
+### Schematics
+
+Put `.litematic` or `.schem` files in the `schematics` folder of your user data directory, then type
+`.schem help` in chat. These lines stay on your computer. The hologram marks each block near you:
+
+| Colour | Meaning |
+| --- | --- |
+| Blue | Missing |
+| Red | Another block |
+| Orange | The right block, turned or set wrongly |
+| Purple | In the way of air |
+| Green | Done |
+
+### Debug shortcuts
+
+Hold **F3** and press **Q** for the list. Besides chunk borders, chunk reload and reports, **B** shows
+hitboxes, **T** reloads the shader pack and **N** switches between creative and spectator, if the
+server lets you.
+
 ### Replays
 
 On desktop, open **Replays** from the main menu and turn on **Background recording**. While you

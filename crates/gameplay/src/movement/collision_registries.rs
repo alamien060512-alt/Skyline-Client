@@ -596,6 +596,22 @@ impl PhysicsCollisionRegistries {
         map.get(&runtime_id).map(|block| block.identifier.as_ref())
     }
 
+    /// The pinned block registry's sequential id for a vanilla block, whatever ids this session
+    /// uses. `None` for custom blocks.
+    pub fn vanilla_sequential_id(
+        &self,
+        mode: assets::NetworkIdMode,
+        runtime_id: u32,
+    ) -> Option<u32> {
+        let identity = self
+            .named_block_identities
+            .get(self.block_identifier(mode, runtime_id)?)?;
+        let states: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(self.block_canonical_state(mode, runtime_id)?).ok()?;
+        let key = serde_json::to_string(&states).ok()?;
+        Some(self.state_ids.get(identity)?.get(&key)?.0)
+    }
+
     /// Returns a custom block's `minecraft:sound` material for one admitted state.
     pub fn block_sound_material(
         &self,

@@ -9,6 +9,7 @@ mod bindings;
 mod chord_border_tests;
 mod details;
 mod entities;
+mod hitboxes;
 mod lines;
 mod log_status;
 mod spatial;
@@ -61,6 +62,7 @@ pub(super) struct DebugOverlayState {
     chunk_border_geometry: Option<ChunkBorderGeometry>,
     visible: bool,
     show_chunk_borders: bool,
+    show_hitboxes: bool,
     chord_used: bool,         // A chord ran since the debug key went down.
     restore_visibility: bool, // This frame's first chord undoes the debug key's own toggle.
     publication_present: bool,
@@ -106,6 +108,7 @@ impl DebugOverlayState {
 }
 
 pub(super) fn configure(app: &mut App) {
+    app.init_resource::<crate::world_overlay::WorldOverlay>();
     app.init_resource::<DebugOverlayState>().add_systems(
         Update,
         (
@@ -153,13 +156,16 @@ fn collect_debug_chords(
     state.chords = chords;
 }
 
-/// Runs this frame's chords; they change only local presentation and chat.
+/// Runs this frame's chords. All but the game mode one, which sends a command the server may
+/// refuse, change only local presentation and chat.
 fn apply_debug_chords(
     time: Res<Time<Real>>,
     mut state: ResMut<DebugOverlayState>,
     mut client_world: ResMut<ClientWorld>,
     mut ui: Option<ResMut<client_shell::ui_resources::UiRuntimeResource>>,
     mut report: Option<ResMut<super::performance_report::ReportRequest>>,
+    mut menu: Option<ResMut<client_shell::menu::MenuRuntime>>,
+    player: Option<Res<PlayerRuntime>>,
 ) {
     let now = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
     let chords = state.chords;
@@ -173,6 +179,37 @@ fn apply_debug_chords(
                     "hidden"
                 };
                 Arc::from(format!("[Debug] Chunk borders: {status}"))
+            }
+            bindings::DebugChord::Hitboxes => {
+                state.show_hitboxes = !state.show_hitboxes;
+                Arc::from(if state.show_hitboxes {
+                    "[Debug] Hitboxes: shown"
+                } else {
+                    "[Debug] Hitboxes: hidden"
+                })
+            }
+            bindings::DebugChord::ReloadShaderPack => {
+                if let Some(menu) = menu.as_deref_mut() {
+                    menu.request_shader_pack_reload();
+                }
+                Arc::from("[Debug] Reloading shader pack")
+            }
+            bindings::DebugChord::SwitchSpectator => {
+                let spectating = player
+                    .as_deref()
+                    .and_then(|player| player.facts.player_game_mode())
+                    == Some(protocol::PlayerGameMode::Spectator);
+                if let Some(ui) = ui.as_deref_mut() {
+                    let command = if spectating {
+                        "/gamemode creative"
+                    } else {
+                        "/gamemode spectator"
+                    };
+                    if let Err(error) = ui.queue_supplied_chat_message(command, now) {
+                        bevy::log::warn!("cannot queue {command}: {error:?}");
+                    }
+                }
+                continue;
             }
             bindings::DebugChord::ReloadChunks => Arc::from(match client_world.stream_mut() {
                 Some(stream) => {
@@ -286,7 +323,7 @@ fn publish_debug_overlay(
     mut state: ResMut<DebugOverlayState>,
     mut presentation: ResMut<UiPresentationResource>,
     gpu_detail: Option<ResMut<render::DetailedGpuTiming>>,
-    mut mod_scene: Option<ResMut<render_scene::ModRenderScene>>,
+    mut overlay: crate::world_overlay::OverlayWriter,
     context: DebugContext,
 ) {
     let timing_updated = state.sample_frame(time.delta());
@@ -324,7 +361,15 @@ fn publish_debug_overlay(
         state.show_chunk_borders,
         &mut state.chunk_border_geometry,
         &context,
-        &mut mod_scene,
+        &mut overlay,
+    );
+    overlay.set(
+        crate::world_overlay::Layer::Hitboxes,
+        if state.show_hitboxes {
+            hitboxes::vertices(&context)
+        } else {
+            Arc::default()
+        },
     );
     // The overlay names the slowest passes once per refresh, so one timed frame per refresh
     // suffices; it is read back before the next refresh.
@@ -443,20 +488,14 @@ fn update_debug_visuals(
     show_chunk_borders: bool,
     cache: &mut Option<ChunkBorderGeometry>,
     context: &DebugContext,
-    mod_scene: &mut Option<ResMut<render_scene::ModRenderScene>>,
+    overlay: &mut crate::world_overlay::OverlayWriter,
 ) {
-    let Some(scene) = mod_scene.as_mut() else {
-        return;
-    };
+    const LAYER: crate::world_overlay::Layer = crate::world_overlay::Layer::ChunkBorders;
     let key = show_chunk_borders
         .then(|| ChunkBorderKey::from_context(context))
         .flatten();
     let Some(key) = key else {
-        if !scene.debug_vertices.is_empty() {
-            crate::modding::render::update_overlay(scene, |s| {
-                s.set_debug_vertices(Arc::from([]));
-            });
-        }
+        overlay.set(LAYER, Arc::default());
         return;
     };
     let vertices = match cache {
@@ -470,9 +509,7 @@ fn update_debug_visuals(
             vertices
         }
     };
-    crate::modding::render::update_overlay(scene, |s| {
-        s.set_debug_vertices(vertices);
-    });
+    overlay.set(LAYER, vertices);
 }
 
 /// Builds the dimension grid and the finer lines around the player's current section.

@@ -358,6 +358,7 @@ fn visible_frames_between_diagnostic_ticks_leave_presentation_untouched() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(UiPresentationResource(Box::new(
         client_ui::test_support::mini_engine_presentation(),
     )));
@@ -508,6 +509,7 @@ fn warmed_diagnostic_publication_allocates_nothing_when_values_stay_equal() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(UiPresentationResource(Box::new(
         client_ui::test_support::mini_engine_presentation(),
     )));
@@ -655,6 +657,7 @@ fn first_unchanged_diagnostic_tick_allocates_nothing() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(UiPresentationResource(Box::new(
         client_ui::test_support::mini_engine_presentation(),
     )));
@@ -691,6 +694,7 @@ fn ui_frame_counters_wait_for_the_frame_statistics_window() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(UiPresentationResource(Box::new(
         client_ui::test_support::mini_engine_presentation(),
     )));
@@ -745,6 +749,7 @@ fn first_eligible_publication_samples_frame_counters() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(PlayerRuntime(player_state::PlayerState::new(1)));
     world.insert_resource(UiRuntimeResource(UiRuntime::new(1)));
     world.insert_resource(UiRenderStatsResource::default());
@@ -791,6 +796,7 @@ fn changed_diagnostic_rows_warm_both_buffers_before_the_next_unchanged_tick() {
     world.init_resource::<FatalError>();
     world.insert_resource(LocalPlayerFrameCarrier::default());
     world.insert_resource(DebugOverlayState::default());
+    world.init_resource::<crate::world_overlay::WorldOverlay>();
     world.insert_resource(UiPresentationResource(Box::new(
         client_ui::test_support::mini_engine_presentation(),
     )));

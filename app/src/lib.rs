@@ -47,6 +47,8 @@ mod present_mode;
 mod primitive_shapes;
 #[cfg(not(target_arch = "wasm32"))]
 mod replay;
+#[cfg(not(target_arch = "wasm32"))]
+mod schematic_tools;
 pub mod semantic_controls;
 #[cfg(not(target_arch = "wasm32"))]
 mod server_experiences;
@@ -66,6 +68,8 @@ mod tracy;
 pub mod ui_runtime;
 #[cfg(not(target_arch = "wasm32"))]
 mod window_icon;
+#[cfg(not(target_arch = "wasm32"))]
+mod world_overlay;
 
 mod acceptance;
 #[cfg(not(target_arch = "wasm32"))]
