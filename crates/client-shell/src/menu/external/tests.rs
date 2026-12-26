@@ -73,6 +73,7 @@ fn external_preferences_emit_only_edits_and_surface_storage_failures() {
         address: "example.invalid".into(),
         favorite: false,
         last_joined_unix: 0,
+        safety: Default::default(),
     });
     menu.save_servers();
     let (servers, offset) = menu.take_external_preferences().unwrap();

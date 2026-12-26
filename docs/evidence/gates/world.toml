@@ -734,3 +734,10 @@ kind = "unverified"
 paths = ["app/src/schematic_tools.rs", "crates/schematics"]
 summary = "Schematic holograms compare Java states through the approximate Bedrock mapping, draw tinted cubes instead of the wanted blocks, and have no rendered or live acceptance."
 closes_when = "A recorded run shows every status for a vanilla build, and the wanted blocks are drawn as models."
+
+[[gap]]
+id = "world-schematic-easy-place"
+kind = "unverified"
+paths = ["app/src/schematic_tools/easy_place.rs", "app/src/schematic_tools/items.rs"]
+summary = "Easy Place selects only the pressed block's hotbar item, not held repeats or the wanted facing, the material list is chat and pinned text rather than a screen, and neither has a live run."
+closes_when = "A recorded build on a server uses both, and the list has its own screen."

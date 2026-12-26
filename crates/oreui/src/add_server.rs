@@ -117,10 +117,15 @@ fn draw_layout(
     )));
     let hint = "Use a hostname or IP address.";
     let hint_height = canvas.measure_height(hint, inner, CAPTION)?;
+    let safety_height = canvas.measure_height(view.safety.description(), inner, CAPTION)?;
     let mut content_height = field_height * if stacked { 3.0 } else { 2.0 }
         + canvas.r(if stacked { 3.2 } else { 1.6 })
         + canvas.r(0.8)
-        + hint_height;
+        + hint_height
+        + canvas.r(1.6)
+        + field_height
+        + canvas.r(0.8)
+        + safety_height;
     let error_height = view
         .message
         .as_deref()
@@ -246,8 +251,38 @@ fn draw_layout(
         TEXT_DIMMER,
         false,
     )?;
+    let safety_top = hint_top + hint_height + canvas.r(1.6);
+    canvas.text_line(
+        "Safety profile",
+        [span[0], safety_top],
+        inner,
+        CAPTION,
+        TEXT_DIMMER,
+    )?;
+    widgets::button(
+        canvas,
+        view,
+        [
+            span[0],
+            safety_top + canvas.r(CAPTION.line + 0.8),
+            field_right,
+            safety_top + field_height,
+        ],
+        Variant::Secondary,
+        view.safety.label(),
+        Some(MenuAction::AddSafety),
+    )?;
+    let note_top = safety_top + field_height + canvas.r(0.8);
+    canvas.text(
+        view.safety.description(),
+        [span[0], note_top],
+        inner,
+        CAPTION,
+        TEXT_DIMMER,
+        false,
+    )?;
     if let Some(message) = view.message.as_deref() {
-        let error_top = hint_top + hint_height + canvas.r(2.0);
+        let error_top = note_top + safety_height + canvas.r(2.0);
         let alert = [
             span[0],
             error_top,

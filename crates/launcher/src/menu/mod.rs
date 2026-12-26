@@ -16,6 +16,7 @@ pub mod play;
 pub mod profile;
 pub mod profile_achievements;
 pub mod realm_membership;
+pub mod safety;
 pub mod server_list;
 pub mod settings_options;
 pub mod settings_sections;
@@ -112,6 +113,8 @@ pub enum MenuField {
     /// Searches options across settings categories.
     SettingsQuery,
     StorageQuery,
+    /// Searches for resource packs online.
+    PackQuery,
     Name,
     Address,
     Port,
@@ -178,6 +181,8 @@ pub enum MenuAction {
     AddName,
     AddAddress,
     AddPort,
+    /// Moves the drafted server to its next [`safety::SafetyProfile`].
+    AddSafety,
     EditSkinName,
     SearchFriends,
     SearchSettings,

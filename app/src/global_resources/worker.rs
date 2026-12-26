@@ -18,6 +18,7 @@ pub(super) enum Command {
     MinecraftImport(Box<launcher_host::minecraft_import::Request>),
     Action { action: Action, revision: u64 },
     Import(PathBuf),
+    Downloaded(super::online::Download),
     Commit(Vec<resource_pack::ActivePack>),
 }
 pub(super) enum Event {
@@ -146,6 +147,7 @@ fn run(
             &command,
             Command::MinecraftImport(_)
                 | Command::Import(_)
+                | Command::Downloaded(_)
                 | Command::Action {
                     action: Action::Activate(_)
                         | Action::Deactivate(_)
@@ -163,6 +165,7 @@ fn run(
             &command,
             Command::MinecraftImport(_)
                 | Command::Import(_)
+                | Command::Downloaded(_)
                 | Command::Commit(_)
                 | Command::Action {
                     action: Action::Import | Action::Apply,
@@ -215,6 +218,13 @@ fn run(
             Command::Import(path) => {
                 import_files(&mut library, vec![path], &mut snapshot, refresh_icons)
             }
+            // The folder outlives the import, which copies the pack.
+            Command::Downloaded(download) => import_files(
+                &mut library,
+                vec![download.file.clone()],
+                &mut snapshot,
+                refresh_icons,
+            ),
             Command::Action {
                 action: Action::Import,
                 ..
@@ -478,6 +488,10 @@ fn act(
             snapshot.message = "Preparing resource packs…".into();
         }
         Action::Import => unreachable!("file picker handled by worker"),
+        Action::ToggleOnline
+        | Action::EditOnlineQuery
+        | Action::SearchOnline
+        | Action::Download(_) => unreachable!("online actions stay with the catalog"),
     }
     Ok(())
 }

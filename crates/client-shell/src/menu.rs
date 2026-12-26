@@ -579,6 +579,7 @@ impl MenuRuntime {
                 self.text.name.clear();
                 self.text.address.clear();
                 self.text.port.set_text(DEFAULT_PORT);
+                self.text.safety = Default::default();
                 self.enter(MenuScreen::AddServer);
                 self.focus_field(MenuField::Name);
             }
@@ -680,6 +681,7 @@ impl MenuRuntime {
             | MenuAction::AddPort
             | MenuAction::EditSkinName
             | MenuAction::SearchFriends => {}
+            MenuAction::AddSafety => self.text.safety = self.text.safety.next(),
             MenuAction::AddSave => {
                 // Saving pops the form back to the tab that opened it.
                 if self.save_draft() {
@@ -723,6 +725,7 @@ impl MenuRuntime {
                     let (address, port) = split_address(&server.address);
                     self.text.address.set_text(&address);
                     self.text.port.set_text(&port);
+                    self.text.safety = server.safety;
                     self.enter(MenuScreen::AddServer);
                     self.text.editing = Some(index);
                     self.focus_field(MenuField::Name);

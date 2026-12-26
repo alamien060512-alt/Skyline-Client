@@ -71,6 +71,28 @@ pub(super) const SEARCH_STATES: &[State] = &[
         },
     },
     State {
+        name: "settings-global-resources-online",
+        size: SIZE,
+        gui_scale: GUI_SCALE,
+        fixture: || {
+            let mut view = settings(SettingSection::GlobalTexturePack.definition().name);
+            view.pack_query = "smooth".to_owned();
+            let packs = Arc::make_mut(&mut view.global_resources);
+            (packs.active_expanded, packs.available_expanded) = (false, false);
+            packs.online.expanded = true;
+            packs.online.found = [("Plain Stone", 1_204_518), ("Quiet Stone Bricks", 8_310)]
+                .map(|(title, downloads)| launcher::global_resources::Found {
+                    project: String::new(),
+                    title: title.to_owned(),
+                    author: "Fixture Author".to_owned(),
+                    summary: "Smooth stone textures for builders.".to_owned(),
+                    downloads,
+                })
+                .into();
+            Fixture::Menu(Box::new(view))
+        },
+    },
+    State {
         name: "settings-framerate",
         size: SIZE,
         gui_scale: GUI_SCALE,
@@ -390,6 +412,34 @@ fn settings_page(section: SettingSection, signed_in: bool) -> Fixture {
 /// Shows the keyboard options and command macro modifier without a live session.
 pub(super) fn settings_keyboard() -> Fixture {
     Fixture::Menu(Box::new(settings("keyboard_and_mouse_forced_index")))
+}
+
+/// Two actions on one control, named in amber, beside a control with a modifier.
+pub(super) fn settings_keyboard_shared() -> Fixture {
+    use launcher::menu::settings_options::BindingId;
+    use semantic_input::{Action, InputChord, ModifierChord, PhysicalControl};
+
+    let mut view = settings("keyboard_and_mouse_forced_index");
+    let options = Arc::make_mut(&mut view.settings_options);
+    let row = |action| {
+        BindingId::from_action(action)
+            .and_then(|id| id.row(false))
+            .expect("gameplay actions have keyboard rows")
+    };
+    const G: PhysicalControl = PhysicalControl::KeyboardUsage(0x0a);
+    options.remap(row(Action::MoveForward), G);
+    options.remap(row(Action::Jump), G);
+    options.remap_chord(
+        row(Action::MoveBackward),
+        InputChord {
+            control: G,
+            modifiers: ModifierChord {
+                control: true,
+                ..Default::default()
+            },
+        },
+    );
+    Fixture::Menu(Box::new(view))
 }
 
 /// Scrolls the General section to toggle `id` through the client's focus scrolling; a toggle's

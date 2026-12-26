@@ -1,6 +1,7 @@
 //! Global pack management. Live application is a Cinnabar extension to Bedrock.
 
 mod icons;
+mod online;
 mod worker;
 
 use bevy::prelude::*;
@@ -87,6 +88,7 @@ fn drive(
     mut reload: ResMut<PackReload>,
     mut drops: MessageReader<bevy::window::FileDragAndDrop>,
     mut published: Local<Option<PublishedOverlay>>,
+    mut online: Local<online::Catalog>,
     worlds: Option<ResMut<LocalWorlds>>,
 ) {
     let mut snapshot_changed = false;
@@ -118,8 +120,17 @@ fn drive(
         }
     }
     for action in std::mem::take(&mut menu.content.global_resource_actions) {
+        if online.act(action, menu.pack_query()) {
+            snapshot_changed = true;
+            continue;
+        }
         let revision = worker.snapshot.revision;
         worker.send(worker::Command::Action { action, revision });
+    }
+    let (found, download) = online.poll();
+    snapshot_changed |= found;
+    if let Some(download) = download {
+        worker.send(download);
     }
     loop {
         let event = match worker.events.try_recv() {
@@ -185,6 +196,7 @@ fn drive(
         return;
     }
     let mut snapshot = worker.snapshot.clone();
+    snapshot.online = online.view.clone();
     match overlay {
         Overlay::Progress(progress) => {
             snapshot.busy = true;

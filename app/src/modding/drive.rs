@@ -474,6 +474,7 @@ pub(super) fn drive_mod(
         .hosts
         .iter_mut()
         .any(|host| host.attack_pulse_requested());
+    let safety = menu.as_deref().map(MenuRuntime::safety).unwrap_or_default();
     let use_requested = extension
         .hosts
         .iter_mut()
@@ -484,7 +485,7 @@ pub(super) fn drive_mod(
         &mut extension.hosts,
         enabled,
         time.elapsed().as_micros(),
-        [attack_requested, use_requested],
+        [attack_requested, use_requested].map(|wanted| wanted && safety.allows_mod_input()),
     );
     interaction.attack_pulse = attack_pulse;
     if let Some(policy) = item_use.as_deref_mut() {
@@ -557,7 +558,8 @@ pub(super) fn drive_mod(
         extension.hosts.host(index).is_active() && extension.hosts.host(index).grants().movement
     });
     gameplay.synchronize_jump_scope(movement_allowed && captured && !absorbed, &ui);
-    gameplay.pulse_jump(merged.jump_pulse && !merged.jump_cancel, &ui);
+    let jump = merged.jump_pulse && !merged.jump_cancel && safety.allows_mod_input();
+    gameplay.pulse_jump(jump, &ui);
     let break_scope = gameplay
         .world
         .as_ref()
@@ -591,6 +593,7 @@ pub(super) fn drive_mod(
         .block_mining_target
         .filter(|_| enabled)
         .map(|p| [p.x, p.y, p.z]);
+    interaction.limit(safety);
     let regular_camera = (0..extension.hosts.host_count()).any(|index| {
         let host = extension.hosts.host(index);
         host.is_active() && host.has_camera_output()

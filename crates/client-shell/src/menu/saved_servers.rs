@@ -1,7 +1,7 @@
 //! Saved-server drafts and persistence feedback.
 
 use super::MenuRuntime;
-use launcher::menu::view::SavedServer;
+use launcher::menu::{safety::SafetyProfile, view::SavedServer};
 
 impl MenuRuntime {
     /// Builds the endpoint while keeping a typed port or NetherNet target intact.
@@ -38,6 +38,7 @@ impl MenuRuntime {
             address: address.to_owned(),
             favorite: false,
             last_joined_unix: 0,
+            safety: self.text.safety,
         };
         let saved = if let Some(index) = self
             .text
@@ -47,6 +48,7 @@ impl MenuRuntime {
             let existing = &mut self.catalog.servers[index];
             existing.name = server.name;
             existing.address = server.address;
+            existing.safety = server.safety;
             index
         } else if let Some(index) = self
             .catalog
@@ -76,6 +78,23 @@ impl MenuRuntime {
             return false;
         }
         true
+    }
+
+    /// The profile of the world being played: the player's own worlds allow everything, and an
+    /// unsaved server gets the default.
+    #[must_use]
+    pub fn safety(&self) -> SafetyProfile {
+        if self.play.local_world_joined {
+            return SafetyProfile::Singleplayer;
+        }
+        self.presence_address()
+            .and_then(|address| {
+                self.catalog
+                    .servers
+                    .iter()
+                    .find(|server| server.address.eq_ignore_ascii_case(address))
+            })
+            .map_or_else(SafetyProfile::default, |server| server.safety)
     }
 
     /// Queues the list for writing; a schema refusal leaves only the log.

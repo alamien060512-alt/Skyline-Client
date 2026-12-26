@@ -387,6 +387,27 @@ pub(crate) fn drain(world: &mut World, phase: DispatchPhase, windows: &mut Prima
             {
                 break;
             }
+            if edge.action == Action::Use && edge.pressed {
+                let context = context.get_or_insert_with(|| capture(world, &snapshot, phase));
+                let slot = run_cached(
+                    world,
+                    crate::schematic_tools::easy_place::slot,
+                    context.clone(),
+                )
+                .expect("easy place selection");
+                if let Some(slot) = slot {
+                    // The selection waits behind movement exactly as its number key would.
+                    if world
+                        .resource::<MovementTicker>()
+                        .between_ticks_sample()
+                        .is_none()
+                    {
+                        break;
+                    }
+                    run_cached(world, crate::hotbar::ordered::select_known, slot)
+                        .expect("easy place slot");
+                }
+            }
             if announces_selection(edge)
                 && !run_cached(world, crate::hotbar::ordered::flush_existing, ())
                     .expect("older selection carrier")

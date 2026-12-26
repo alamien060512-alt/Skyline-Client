@@ -3,6 +3,7 @@
 pub mod antialiasing;
 pub mod bindings;
 pub mod chat;
+pub mod chords;
 pub mod command_macros;
 pub mod control_bindings;
 pub mod definitions;

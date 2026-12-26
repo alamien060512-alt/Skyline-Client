@@ -24,6 +24,8 @@ pub struct SavedServer {
     pub favorite: bool,
     #[serde(default)]
     pub last_joined_unix: u64,
+    #[serde(default)]
+    pub safety: super::safety::SafetyProfile,
 }
 
 /// One local world for the play screen's worlds tab, supplied by the local
@@ -477,6 +479,7 @@ pub struct MenuView {
     /// Transient text filtering settings across categories.
     pub settings_query: String,
     pub storage_query: String,
+    pub pack_query: String,
     /// Command box drafts, including invalid edits that have not been saved.
     pub macro_commands: Option<[String; super::settings_options::COMMAND_MACRO_COUNT]>,
     pub message: Option<String>,
@@ -549,6 +552,8 @@ pub struct MenuView {
     pub can_reconnect: bool,
     /// The saved server the add screen is editing.
     pub editing: Option<usize>,
+    /// The profile drafted on the add screen.
+    pub safety: super::safety::SafetyProfile,
     pub local_worlds: MenuList<LocalWorldCard>,
     /// The local-world create, edit and template screens and their modals.
     pub local: crate::local_worlds::WorldsView,
@@ -771,6 +776,7 @@ impl MenuView {
             friend_query: String::new(),
             settings_query: String::new(),
             storage_query: String::new(),
+            pack_query: String::new(),
             field: None,
             caret: MenuCaret {
                 shown: true,
@@ -828,6 +834,7 @@ impl MenuView {
             replays: Default::default(),
             disconnect_message: None,
             can_reconnect: false,
+            safety: Default::default(),
             editing: None,
             local_worlds: MenuList::default(),
             local: Default::default(),

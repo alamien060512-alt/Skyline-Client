@@ -19,10 +19,11 @@ pub(super) enum DebugChord {
     Hitboxes,
     SwitchSpectator,
     ReloadShaderPack,
+    AdvancedTooltips,
 }
 
 /// Each chord's suffix key and help text, in help order; detection and help both read it.
-const CHORDS: [(DebugChord, KeyCode, &str); 8] = [
+const CHORDS: [(DebugChord, KeyCode, &str); 9] = [
     (DebugChord::ReloadChunks, KeyCode::KeyA, "Reload chunks"),
     (DebugChord::Hitboxes, KeyCode::KeyB, "Show hitboxes"),
     (DebugChord::ClearChat, KeyCode::KeyD, "Clear chat"),
@@ -30,6 +31,11 @@ const CHORDS: [(DebugChord, KeyCode, &str); 8] = [
         DebugChord::ChunkBorders,
         KeyCode::KeyG,
         "Show chunk borders",
+    ),
+    (
+        DebugChord::AdvancedTooltips,
+        KeyCode::KeyH,
+        "Show advanced tooltips",
     ),
     (
         DebugChord::SwitchSpectator,
@@ -51,9 +57,9 @@ const CHORDS: [(DebugChord, KeyCode, &str); 8] = [
 
 /// The chords pressed this frame, one bit per `CHORDS` row.
 #[derive(Clone, Copy, Default)]
-pub(super) struct DebugChords(u8);
+pub(super) struct DebugChords(u16);
 
-const _: () = assert!(CHORDS.len() <= u8::BITS as usize);
+const _: () = assert!(CHORDS.len() <= u16::BITS as usize);
 
 impl DebugChords {
     pub(super) const fn is_empty(self) -> bool {

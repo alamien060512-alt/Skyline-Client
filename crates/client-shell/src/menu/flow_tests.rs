@@ -295,6 +295,7 @@ fn add_server_focus_skips_disabled_actions_and_tracks_the_footer_order() {
             MenuAction::AddName,
             MenuAction::AddAddress,
             MenuAction::AddPort,
+            MenuAction::AddSafety,
             MenuAction::AddBack,
         ]
     );
@@ -306,6 +307,7 @@ fn add_server_focus_skips_disabled_actions_and_tracks_the_footer_order() {
             MenuAction::AddName,
             MenuAction::AddAddress,
             MenuAction::AddPort,
+            MenuAction::AddSafety,
             MenuAction::AddBack,
             MenuAction::AddSave,
             MenuAction::AddSaveConnect,
@@ -525,7 +527,20 @@ fn server_form_returns_to_the_servers_tab() {
 
     menu.activate(MenuAction::EditSaved(0));
     menu.text.name.set_text("Renamed");
+    let saved = menu.catalog.servers[0].safety;
+    menu.activate(MenuAction::AddSafety);
+    assert_eq!(menu.view().safety, saved.next());
     menu.activate(MenuAction::AddSave);
+    assert_eq!(menu.catalog.servers[0].safety, saved.next());
+    let address = menu.catalog.servers[0].address.clone();
+    assert_eq!(menu.safety(), saved, "nothing is joined");
+    menu.remember_retry_target(&address.to_uppercase(), None, false);
+    assert_eq!(
+        menu.safety(),
+        saved.next(),
+        "the joined server's own profile"
+    );
+    menu.clear_retry_target();
     assert_eq!(
         menu.screen(),
         MenuScreen::Servers,
@@ -687,6 +702,7 @@ fn pointer_opened_dialogs_accept_keyboard_confirmation_and_navigation() {
                 address: "127.0.0.1:19132".to_owned(),
                 favorite: false,
                 last_joined_unix: 0,
+                safety: Default::default(),
             });
         menu.nav.focused = 6;
         let (open, confirm) = if remove_saved {

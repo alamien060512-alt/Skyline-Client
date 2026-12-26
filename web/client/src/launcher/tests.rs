@@ -238,6 +238,7 @@ fn launcher_preferences_round_trip_and_bound_untrusted_storage() {
             address: "example.invalid".into(),
             favorite: true,
             last_joined_unix: 0,
+            safety: Default::default(),
         }],
     };
     assert_eq!(
@@ -259,6 +260,7 @@ fn launcher_preferences_round_trip_and_bound_untrusted_storage() {
             address: "example.invalid".into(),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         });
     assert!(preferences.encode().is_err());
 }

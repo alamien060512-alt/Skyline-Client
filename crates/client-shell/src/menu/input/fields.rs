@@ -22,10 +22,13 @@ pub(in crate::menu) struct MenuTextFields {
     pub(in crate::menu) friend_query: ChatEditor,
     pub(in crate::menu) settings_query: ChatEditor,
     pub(in crate::menu) storage_query: ChatEditor,
+    pub(in crate::menu) pack_query: ChatEditor,
     /// Command macro command boxes; edits write through to persisted settings.
     pub(in crate::menu) macro_commands:
         [ChatEditor; launcher::menu::settings_options::COMMAND_MACRO_COUNT],
     pub(in crate::menu) editing: Option<usize>,
+    /// The Add/Edit Server draft's profile.
+    pub(in crate::menu) safety: launcher::menu::safety::SafetyProfile,
 }
 
 /// Creates an empty text editor with the byte limit for its menu field.
@@ -36,9 +39,10 @@ pub(in crate::menu) fn field_editor(field: MenuField) -> ChatEditor {
 /// A field's byte budget; world fields allow their vanilla character limits in any script.
 fn max_bytes(field: MenuField) -> usize {
     match field {
-        MenuField::FriendQuery | MenuField::SettingsQuery | MenuField::StorageQuery => {
-            ui::MAX_CHAT_INPUT_BYTES
-        }
+        MenuField::FriendQuery
+        | MenuField::SettingsQuery
+        | MenuField::StorageQuery
+        | MenuField::PackQuery => ui::MAX_CHAT_INPUT_BYTES,
         MenuField::RealmCode => MAX_SERVER_ADDRESS_BYTES,
         MenuField::TouchLayoutCode => {
             launcher::menu::settings_options::touch_layout::MAX_TOUCH_CODE_BYTES
@@ -55,12 +59,18 @@ fn max_bytes(field: MenuField) -> usize {
 }
 
 impl super::MenuRuntime {
+    /// What the online resource pack search holds.
+    pub fn pack_query(&self) -> &str {
+        self.text.pack_query.as_str()
+    }
+
     /// The text editor behind `field`.
     pub(super) fn editor(&self, field: MenuField) -> &ChatEditor {
         match field {
             MenuField::FriendQuery => &self.text.friend_query,
             MenuField::SettingsQuery => &self.text.settings_query,
             MenuField::StorageQuery => &self.text.storage_query,
+            MenuField::PackQuery => &self.text.pack_query,
             MenuField::RealmCode => &self.catalog.realm_membership.code,
             MenuField::TouchLayoutCode => &self.preferences.touch_layout.code,
             MenuField::Name => &self.text.name,
@@ -80,6 +90,7 @@ impl super::MenuRuntime {
             MenuField::FriendQuery => &mut self.text.friend_query,
             MenuField::SettingsQuery => &mut self.text.settings_query,
             MenuField::StorageQuery => &mut self.text.storage_query,
+            MenuField::PackQuery => &mut self.text.pack_query,
             MenuField::RealmCode => &mut self.catalog.realm_membership.code,
             MenuField::TouchLayoutCode => {
                 self.preferences.touch_layout.error = None;

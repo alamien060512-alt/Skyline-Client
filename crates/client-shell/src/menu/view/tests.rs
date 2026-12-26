@@ -12,6 +12,7 @@ fn menu() -> MenuRuntime {
         address: "saved.example.test:19132".into(),
         favorite: false,
         last_joined_unix: 0,
+        safety: Default::default(),
     }]
     .into();
     menu.catalog.featured = vec![MenuServerCard {

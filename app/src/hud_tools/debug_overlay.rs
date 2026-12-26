@@ -56,7 +56,7 @@ struct FrameTiming {
 }
 
 #[derive(Resource, Default)]
-pub(super) struct DebugOverlayState {
+pub(crate) struct DebugOverlayState {
     bindings: bindings::DebugBindings,
     chords: bindings::DebugChords,
     chunk_border_geometry: Option<ChunkBorderGeometry>,
@@ -84,6 +84,11 @@ pub(super) struct DebugOverlayState {
 }
 
 impl DebugOverlayState {
+    /// Whether F3 is open, and so owns the debug text.
+    pub(crate) fn is_visible(&self) -> bool {
+        self.visible
+    }
+
     /// Samples every frame without formatting or allocating.
     fn sample_frame(&mut self, delta: Duration) -> bool {
         if delta.is_zero() {
@@ -186,6 +191,16 @@ fn apply_debug_chords(
                     "[Debug] Hitboxes: shown"
                 } else {
                     "[Debug] Hitboxes: hidden"
+                })
+            }
+            bindings::DebugChord::AdvancedTooltips => {
+                let Some(ui) = ui.as_deref_mut() else {
+                    continue;
+                };
+                Arc::from(if ui.toggle_advanced_tooltips() {
+                    "[Debug] Advanced tooltips: shown"
+                } else {
+                    "[Debug] Advanced tooltips: hidden"
                 })
             }
             bindings::DebugChord::ReloadShaderPack => {

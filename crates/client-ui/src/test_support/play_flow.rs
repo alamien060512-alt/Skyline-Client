@@ -131,12 +131,14 @@ pub fn fixture_view(dir: &std::path::Path) -> MenuView {
             address: "192.168.1.20:19132".to_owned(),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         },
         SavedServer {
             name: "Test".to_owned(),
             address: "test.example.net:19132".to_owned(),
             favorite: true,
             last_joined_unix: 0,
+            safety: Default::default(),
         },
     ]
     .into();

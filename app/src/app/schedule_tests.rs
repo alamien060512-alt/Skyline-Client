@@ -64,7 +64,7 @@ fn no_system_that_ends_a_session_writes_a_session_resource() {
     crate::server_experiences::configure(&mut app);
     let world = app.world_mut();
     let registered = session_scope::registered_component_ids(world);
-    assert_eq!(registered.len(), others + 1, "experiences install theirs");
+    assert_eq!(registered.len(), others + 2, "experiences install theirs");
     for id in [
         world.component_id::<BlockEntityRuntime>(),
         world.component_id::<ParticleInbox>(),

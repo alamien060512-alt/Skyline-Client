@@ -163,6 +163,8 @@ pub struct UiRuntime {
     loading_screen: Option<ui::LoadingStage>,
     /// A client-owned cover shown while a global resource-pack replacement publishes.
     resource_pack_loading: bool,
+    /// Item tooltips end with durability and identifier.
+    advanced_tooltips: bool,
 }
 
 impl UiRuntime {
@@ -173,6 +175,7 @@ impl UiRuntime {
             screen_settings: Arc::default(),
             loading_screen: None,
             resource_pack_loading: false,
+            advanced_tooltips: false,
             toast_display_millis: ui::TOAST_DISPLAY_MILLIS,
             control_settings: Arc::default(),
             input_mode: semantic_input::InputMode::default(),
@@ -280,6 +283,12 @@ impl UiRuntime {
 
     pub const fn chat(&self) -> &ChatStore {
         &self.session.chat
+    }
+
+    /// Turns the extra lines of item tooltips on or off, returning the new state.
+    pub fn toggle_advanced_tooltips(&mut self) -> bool {
+        self.advanced_tooltips = !self.advanced_tooltips;
+        self.advanced_tooltips
     }
 
     /// Clears displayed chat while preserving server ordering, input and pending sends.

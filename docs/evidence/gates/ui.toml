@@ -839,3 +839,10 @@ gate = "P5.8-SETTINGS"
 paths = ["crates/client-ui/src/ui_runtime/presentation/menu_artwork.rs"]
 summary = "The four-atlas artwork budget is provisional, without route-cycle, decode latency or memory captures."
 closes_when = "Captures set the budget."
+
+[[gap]]
+id = "ui-modrinth-pack-search"
+kind = "unverified"
+paths = ["crates/launcher-host/src/pack_catalog.rs", "app/src/global_resources/online.rs"]
+summary = "Searching and downloading resource packs from Modrinth is tested against recorded replies only."
+closes_when = "A live search, download and pasted link each add a pack."

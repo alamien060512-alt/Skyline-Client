@@ -435,6 +435,7 @@ fn arrow_down_from_add_server_walks_the_server_list_and_stops_at_its_end() {
                     address: format!("127.0.0.{index}:19132"),
                     favorite: false,
                     last_joined_unix: 0,
+                    safety: Default::default(),
                 });
         }
         menu.activate(MenuAction::Navigate(MenuScreen::Servers));
@@ -490,6 +491,7 @@ fn server_focus_moves_through_the_pin_to_play_and_back() {
                     address: format!("127.0.0.{index}:19132"),
                     favorite: false,
                     last_joined_unix: 0,
+                    safety: Default::default(),
                 });
         }
         menu.activate(MenuAction::Navigate(MenuScreen::Servers));

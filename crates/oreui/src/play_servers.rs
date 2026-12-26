@@ -281,6 +281,7 @@ mod tests {
             address: "127.0.0.1:19132".to_owned(),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         }]
         .into();
         assert_eq!(selection(&view, 0), Some(Selection::Saved(0)));

@@ -135,8 +135,10 @@ impl MenuRuntime {
                 friend_query: field_editor(MenuField::FriendQuery),
                 settings_query: field_editor(MenuField::SettingsQuery),
                 storage_query: field_editor(MenuField::StorageQuery),
+                pack_query: field_editor(MenuField::PackQuery),
                 macro_commands: macro_editors(&settings_options),
                 editing: initial.editing,
+                safety: initial.safety,
             },
             message,
             display: video_settings::MenuDisplay {
