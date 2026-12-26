@@ -84,6 +84,7 @@ fn placed(
         if snapshot.pinned { "Unpin" } else { "Pin" },
         Some(command(Action::Pin(!snapshot.pinned))),
     )?;
+    content.y += content.canvas.r(0.8);
     for material in &placed.materials {
         let done = material.carried >= material.needed;
         row(
