@@ -89,12 +89,13 @@ link_apk_resources "$out/AndroidManifest.xml" "$out/assets" "$out"
             for expected in ("android.intent.action.VIEW", '"minecraft"', "com.mojang.minecraftpe", "flarial.launcher"):
                 self.assertIn(expected, manifest)
             self.assertRegex(badging, r"application-icon-\d+:'[^']+'")
+            self.assert_bitmaps_are_images(output / "launcher-res")
             with zipfile.ZipFile(apk) as archive:
                 self.assertIn(application[1], archive.namelist())
                 for density, size, foreground in (("mdpi", 48, 108), ("hdpi", 72, 162),
                                                   ("xhdpi", 96, 216), ("xxhdpi", 144, 324),
                                                   ("xxxhdpi", 192, 432)):
-                    for name, expected in (("ic_launcher", size), ("ic_launcher_foreground", foreground)):
+                    for name, expected in (("startup_icon", size), ("ic_launcher_foreground", foreground)):
                         paths = [path for path in archive.namelist()
                                  if path.startswith(f"res/mipmap-{density}") and path.endswith(f"/{name}.png")]
                         self.assertEqual(len(paths), 1, f"{density} {name}")
@@ -104,6 +105,16 @@ link_apk_resources "$out/AndroidManifest.xml" "$out/assets" "$out"
                 self.assertEqual(archive.read("assets/fixture.txt"), b"preserved APK asset")
                 ttf_info = archive.getinfo("assets/fixture.ttf")
                 self.assertEqual(ttf_info.compress_type, zipfile.ZIP_STORED)
+
+    def assert_bitmaps_are_images(self, resources):
+        """Android ends the app when a `<bitmap>` source resolves to XML, such as an adaptive icon."""
+        sources = [source for drawable in resources.glob("drawable*/*.xml")
+                   for source in re.findall(r'<bitmap[^>]*android:src="@(\w+)/(\w+)"', drawable.read_text())]
+        self.assertTrue(sources, "the startup background draws no icon")
+        for kind, name in sources:
+            files = [path.name for path in resources.glob(f"{kind}*/{name}.*")]
+            self.assertTrue(files, f"@{kind}/{name} is missing")
+            self.assertEqual(set(files), {f"{name}.png"}, f"@{kind}/{name} is not only an image")
 
 
 if __name__ == "__main__":

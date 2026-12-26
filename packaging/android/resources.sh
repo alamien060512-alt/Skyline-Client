@@ -19,14 +19,15 @@ link_apk_resources() {
         --min-sdk-version "$min_sdk" --target-sdk-version "$(pin target_sdk)"
 }
 
-# link_launcher_icon <resources> <icons>: the icon at every launcher density, whole and as the
-# foreground launchers mask. Its cube stays inside the 66 of 108 dp no mask covers.
+# link_launcher_icon <resources> <icons>: the icon at every density, whole for the startup screen,
+# whose `<bitmap>` accepts only an image, and as the foreground of the adaptive launcher icon. Its
+# cube stays inside the 66 of 108 dp no mask covers.
 link_launcher_icon() {
     local resources="$1" icons="$2" density icon foreground
     while read -r density icon foreground; do
         bash "$repo_root/packaging/icons/render.sh" "$icons" "$icon" "$foreground"
         mkdir -p "$resources/mipmap-$density"
-        install -m 0644 "$icons/icon-$icon.png" "$resources/mipmap-$density/ic_launcher.png"
+        install -m 0644 "$icons/icon-$icon.png" "$resources/mipmap-$density/startup_icon.png"
         install -m 0644 "$icons/icon-$foreground.png" "$resources/mipmap-$density/ic_launcher_foreground.png"
     done <<'DENSITIES'
 mdpi 48 108
