@@ -66,7 +66,7 @@ carry the notice “(c) Mojang AB. All rights reserved.” and are subject to th
 ## Launcher title logo
 
 - Files: `assets/branding/` (`title.png`)
-- Provenance: original, generated for Cinnabar; not Mojang content.
+- Provenance: original "Skyline" lettering drawn for this fork; not Mojang content.
 
 ## OreUI artwork
 
@@ -138,7 +138,7 @@ No license is asserted here for these faces.
 ## DirectX Shader Compiler
 
 - Source: https://github.com/microsoft/DirectXShaderCompiler
-- File: `dxcompiler.dll` (x64), installed beside `cinnabar.exe` by the Windows packages and
+- File: `dxcompiler.dll` (x64), installed beside `Skyline.exe` by the Windows packages and
   `make play`; used unmodified. The release archive, its directory and the SHA-256 of both the
   archive and the library are pinned in `packaging/windows/dxc.json`.
 - License: University of Illinois/NCSA Open Source License (LLVM Release License). The release

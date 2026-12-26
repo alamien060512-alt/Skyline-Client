@@ -41,7 +41,7 @@ fn fixture(platform: Platform) -> (PathBuf, Options) {
     } else {
         ""
     };
-    for (name, _) in layout::runtime_binaries() {
+    for [name, ..] in layout::runtime_binaries() {
         fs::write(
             binaries.join(format!("{name}{suffix}")),
             format!("synthetic {name}"),
@@ -127,7 +127,7 @@ fn unix_bundle_binaries_are_executable() {
     for platform in [Platform::Linux, Platform::Macos] {
         let (root, options) = fixture(platform);
         stage(&options).unwrap();
-        for (name, _) in layout::runtime_binaries() {
+        for [name, ..] in layout::runtime_binaries() {
             let path = format!("{}{name}", layout::binary_root(platform));
             let mode = fs::metadata(options.output.join(path))
                 .unwrap()
@@ -200,12 +200,18 @@ fn stages_declared_runtimes_and_refuses_a_missing_verifier() {
             ""
         };
         stage(&options).unwrap();
-        for (name, _) in
-            layout::runtime_binaries().filter(|(_, key)| !matches!(*key, "CLIENT" | "CORE"))
+        for [name, _, windows_name] in
+            layout::runtime_binaries().filter(|[_, key, _]| !matches!(*key, "CLIENT" | "CORE"))
         {
-            let destination = options
-                .output
-                .join(format!("{}{name}{suffix}", layout::binary_root(platform)));
+            let packaged = if platform == Platform::Windows {
+                windows_name
+            } else {
+                name
+            };
+            let destination = options.output.join(format!(
+                "{}{packaged}{suffix}",
+                layout::binary_root(platform)
+            ));
             assert_eq!(
                 fs::read(destination).unwrap(),
                 format!("synthetic {name}").as_bytes()

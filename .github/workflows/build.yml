@@ -1,4 +1,4 @@
-name: Build
+name: Build Skyline
 
 # Builds the Windows executable and installer and the Android APK on every push. Neither is
 # signed for release: Windows warns on first start, and each APK has a throwaway key.
@@ -57,15 +57,15 @@ jobs:
         run: ./packaging/windows/build-installer.ps1
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-x64-portable
+          name: Skyline-windows-x64-portable
           path: .local/dist/windows-release/payload/**
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-x64-installer
-          path: .local/dist/windows-release/Cinnabar-*-setup.exe
+          name: Skyline-windows-x64-installer
+          path: .local/dist/windows-release/Skyline-*-setup.exe
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

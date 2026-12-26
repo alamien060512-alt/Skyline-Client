@@ -50,10 +50,11 @@ pub fn chrome(session: &server_experience::session::Session) -> (Option<String>,
                 offer.offer.fallback,
             )
         }
-        State::Awaiting(_) => "Cinnabar: verifying server experience. F9: disable".into(),
-        State::Granted(_) => session.notice.clone().unwrap_or_else(|| {
-            "Cinnabar: experience approved; runtime unavailable. F9: disable".into()
-        }),
+        State::Awaiting(_) => "Verifying server experience. F9: disable".into(),
+        State::Granted(_) => session
+            .notice
+            .clone()
+            .unwrap_or_else(|| "Experience approved; runtime unavailable. F9: disable".into()),
     };
     (Some(text), matches!(session.state, State::Offered(_)))
 }

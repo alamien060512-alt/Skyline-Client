@@ -236,8 +236,14 @@ impl Checker {
             })
             .is_err()
         {
-            self.message =
-                Some("Mod updates are unavailable. Restart Cinnabar to try again.".into());
+            self.message = Some(
+                concat!(
+                    "Mod updates are unavailable. Restart ",
+                    launcher::product_name!(),
+                    " to try again."
+                )
+                .into(),
+            );
             return false;
         }
         self.progress.set(

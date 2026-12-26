@@ -6,10 +6,14 @@ param([string]$Out = ".local/dist/windows-release", [string]$Binaries = "",
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path -LiteralPath $Root).Path
 $release = if ($Binaries) { (Resolve-Path -LiteralPath $Binaries).Path } else { Join-Path $root "target/release" }
-$runtimeNames = @(Get-Content -LiteralPath (Join-Path $root "packaging/common/runtime-binaries.txt") | ForEach-Object {
-    ($_ -split '\s+')[0] + ".exe"
+# Cargo's executable names, and the names they install under; the first is the client.
+$runtimeRows = @(Get-Content -LiteralPath (Join-Path $root "packaging/common/runtime-binaries.txt") | ForEach-Object {
+    $fields = $_.Trim() -split '\s+'
+    @{ Built = $fields[0] + ".exe"; Installed = $(if ($fields.Count -gt 3) { $fields[3] } else { $fields[0] }) + ".exe" }
 })
-foreach ($name in @($runtimeNames) + @("assetc.exe")) {
+$runtimeNames = @($runtimeRows | ForEach-Object { $_.Installed })
+$client = $runtimeNames[0]
+foreach ($name in @($runtimeRows | ForEach-Object { $_.Built }) + @("assetc.exe")) {
     if (-not (Test-Path (Join-Path $release $name))) { throw "missing $release\$name; run make package-binaries" }
 }
 $manifest = Get-Content -LiteralPath (Join-Path $root "Cargo.toml") -Raw
@@ -17,6 +21,10 @@ $workspace = [regex]::Match($manifest, '(?ms)^\[workspace\.package\]\s*\r?\n(.*?
 $versionMatch = [regex]::Match($workspace.Groups[1].Value, '(?m)^\s*version\s*=\s*"([^"]+)"')
 if (-not $versionMatch.Success) { throw "missing workspace.package.version in source Cargo.toml" }
 $version = $versionMatch.Groups[1].Value
+$launcher = Get-Content -LiteralPath (Join-Path $root "crates/launcher/src/lib.rs") -Raw
+$productMatch = [regex]::Match($launcher, '(?s)macro_rules! product_name.*?"([^"]+)"')
+if (-not $productMatch.Success) { throw "cannot read the launcher product name" }
+$product = $productMatch.Groups[1].Value
 
 $outPath = [IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force $outPath | Out-Null
@@ -27,7 +35,7 @@ Remove-Item -LiteralPath $payload -Recurse -Force -ErrorAction SilentlyContinue
 $resources = Join-Path $payload "resources"
 $kit = Join-Path $resources "prep-kit"
 New-Item -ItemType Directory -Force (Join-Path $resources "assets"), (Join-Path $resources "licenses"), (Join-Path $resources "fonts") | Out-Null
-foreach ($name in $runtimeNames) { Copy-Item (Join-Path $release $name) $payload }
+foreach ($row in $runtimeRows) { Copy-Item (Join-Path $release $row.Built) (Join-Path $payload $row.Installed) }
 # DX12 compiles shaders with this DXC beside the client; without it the client falls back to FXC.
 & (Join-Path $PSScriptRoot "fetch-dxc.ps1") -Root $root -Out $payload
 & (Join-Path $PSScriptRoot "stage-prep-kit.ps1") -Root $root -Kit $kit -Assetc (Join-Path $release "assetc.exe")
@@ -46,7 +54,7 @@ if ($LASTEXITCODE -ne 0) { throw "icon rendering failed" }
 $logo = Join-Path $outPath "cinnabar.png"
 magick (Join-Path $PSScriptRoot "../../Icon.png") -resize 64x64 $logo
 if ($LASTEXITCODE -ne 0) { throw "logo rendering failed" }
-& (Join-Path $PSScriptRoot "set-executable-icon.ps1") -Executable (Join-Path $payload "cinnabar.exe") -Icon $icon
+& (Join-Path $PSScriptRoot "set-executable-icon.ps1") -Executable (Join-Path $payload $client) -Icon $icon
 
 $signPaths = @($runtimeNames | ForEach-Object { Join-Path $payload $_ }) + @(Join-Path $kit "bin/assetc.exe")
 & (Join-Path $PSScriptRoot "execution-level.ps1") -Executable $signPaths -Embed
@@ -59,10 +67,10 @@ $perUser = $sourceAssets.PSObject.Properties.Name -contains "update_platforms" -
     $sourceAssets.update_platforms.PSObject.Properties.Name -contains "windows"
 $scope = if ($perUser) { "perUser" } else { "perMachine" }
 $bundleCode = if ($perUser) { $install.bundle_upgrade_code } else { $install.machine_bundle_upgrade_code }
-$msi = Join-Path $outPath "Cinnabar-$version-x64.msi"
-$machineMsi = Join-Path $outPath "Cinnabar-$version-x64-machine.msi"
+$msi = Join-Path $outPath "$product-$version-x64.msi"
+$machineMsi = Join-Path $outPath "$product-$version-x64-machine.msi"
 foreach ($package in @(@{ Scope = $scope; Out = $msi }, @{ Scope = "perMachine"; Out = $machineMsi })) {
-    wix build -arch x64 -d Version=$version -d Payload=$payload -d Icon=$icon -d "Scope=$($package.Scope)" `
+    wix build -arch x64 -d Version=$version -d "Product=$product" -d "Client=$client" -d Payload=$payload -d Icon=$icon -d "Scope=$($package.Scope)" `
         -d "InstallParent=$($install.parent)" -d "InstallFolder=$($install.folder)" `
         -d "UserKey=$($install.user_key)" -d "UserFolderValue=$($install.user_folder_value)" `
         -d "UserUpgradeCode=$($install.upgrade_code)" -d "MachineUpgradeCode=$($install.machine_upgrade_code)" `
@@ -70,8 +78,8 @@ foreach ($package in @(@{ Scope = $scope; Out = $msi }, @{ Scope = "perMachine";
     if ($LASTEXITCODE -ne 0) { throw "wix build failed for $($package.Scope)" }
     & (Join-Path $PSScriptRoot "sign.ps1") -Path $package.Out
 }
-$setup = Join-Path $outPath "Cinnabar-$version-x64-setup.exe"
-wix build -arch x64 -ext WixToolset.BootstrapperApplications.wixext -d Version=$version -d Msi=$msi -d Icon=$icon -d Logo=$logo -d "BundleUpgradeCode=$bundleCode" -o $setup (Join-Path $PSScriptRoot "setup.wxs")
+$setup = Join-Path $outPath "$product-$version-x64-setup.exe"
+wix build -arch x64 -ext WixToolset.BootstrapperApplications.wixext -d Version=$version -d "Product=$product" -d Msi=$msi -d Icon=$icon -d Logo=$logo -d "BundleUpgradeCode=$bundleCode" -o $setup (Join-Path $PSScriptRoot "setup.wxs")
 if ($LASTEXITCODE -ne 0) { throw "setup bundle build failed" }
 & (Join-Path $PSScriptRoot "execution-level.ps1") -Executable $setup
 $engine = Join-Path $outPath "setup-engine.exe"

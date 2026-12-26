@@ -139,11 +139,19 @@ pub(super) fn french_text(key: &str) -> Option<&'static str> {
         "Server" => "Serveur",
         "Discord" | "discord.settings.title" => "Discord",
         "discord.settings.description" => {
-            "Contrôler ce que Cinnabar partage avec l'application Discord"
+            concat!(
+                "Contrôler ce que ",
+                launcher::product_name!(),
+                " partage avec l'application Discord"
+            )
         }
         "discord.settings.enabled" => "Présence riche Discord",
         "discord.settings.enabled.description" => {
-            "Publier votre activité Cinnabar actuelle sur Discord"
+            concat!(
+                "Publier votre activité ",
+                launcher::product_name!(),
+                " actuelle sur Discord"
+            )
         }
         "discord.settings.details.title" => "Détails de l'activité",
         "discord.settings.details.description" => {
@@ -527,11 +535,19 @@ pub(super) fn fallback(key: &str) -> &str {
         }
         "Discord" | "discord.settings.title" => "Discord",
         "discord.settings.description" => {
-            "Control what Cinnabar shares with the Discord desktop app"
+            concat!(
+                "Control what ",
+                launcher::product_name!(),
+                " shares with the Discord desktop app"
+            )
         }
         "discord.settings.enabled" => "Discord Rich Presence",
         "discord.settings.enabled.description" => {
-            "Publish your current Cinnabar activity to the Discord desktop app"
+            concat!(
+                "Publish your current ",
+                launcher::product_name!(),
+                " activity to the Discord desktop app"
+            )
         }
         "discord.settings.details.title" => "Activity details",
         "discord.settings.details.description" => {

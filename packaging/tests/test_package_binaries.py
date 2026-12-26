@@ -60,7 +60,7 @@ class PackageBinariesTests(unittest.TestCase):
                 capture_output=True, text=True, check=True,
             )
             calls = [json.loads(line) for line in log.read_text().splitlines()]
-            args = next(args for tool, *args in calls if tool == "cargo")
+            args = next(args for tool, *args in calls if tool == "cargo" and "wasm32-unknown-unknown" not in args)
             self.assertNotIn("--features", args)
             packages = [args[index + 1] for index, arg in enumerate(args) if arg == "-p"]
             self.assertIn("cinnabar", packages)
@@ -71,13 +71,15 @@ class PackageBinariesTests(unittest.TestCase):
         rows = [line.split() for line in (ROOT / "packaging/common/runtime-binaries.txt").read_text().splitlines()]
         self.assertTrue(rows)
         for row in rows:
-            self.assertEqual(len(row), 3)
+            self.assertEqual(len(row), 4)
         self.assertEqual(len({row[0] for row in rows}), len(rows))
         self.assertEqual(len({row[2] for row in rows}), len(rows))
-        for name, package, override in rows:
+        self.assertEqual(len({row[3] for row in rows}), len(rows))
+        for name, package, override, windows_name in rows:
             self.assertRegex(name, r"^[a-z0-9-]+$")
             self.assertRegex(package, r"^[a-z0-9-]+$")
             self.assertRegex(override, r"^[A-Z_]+$")
+            self.assertRegex(windows_name, r"^[A-Za-z0-9-]+$")
 
     def test_macos_bundle_declares_game_mode(self):
         template = (ROOT / "packaging/macos/Info.plist.in").read_text()
@@ -141,8 +143,9 @@ class PackageBinariesTests(unittest.TestCase):
                     )
                     calls = [json.loads(line) for line in log.read_text().splitlines()]
                     builds = [args for tool, *args in calls if tool == "cargo" and args[0] == "build"]
-                    self.assertEqual(len(builds), 1)
-                    args = builds[0]
+                    self.assertEqual(len(builds), 2)
+                    mod, args = builds
+                    self.assertIn("wasm32-unknown-unknown", mod)
                     self.assertNotIn("--features", args)
                     self.assertIn("--release", args)
                     self.assertIn("--no-default-features", args)
@@ -150,7 +153,7 @@ class PackageBinariesTests(unittest.TestCase):
                     packages = [args[index + 1] for index, arg in enumerate(args) if arg == "-p"]
                     binaries = [args[index + 1] for index, arg in enumerate(args) if arg == "--bin"]
                     self.assertIn("cinnabar-cxb", binaries)
-                    for name, package, _ in runtime:
+                    for name, package, *_ in runtime:
                         if package != "-":
                             self.assertIn(package, packages)
                             self.assertIn(name, binaries)
@@ -158,7 +161,7 @@ class PackageBinariesTests(unittest.TestCase):
                         Path(args[args.index("-o") + 1]).name.removesuffix(".exe")
                         for tool, *args in calls if tool == "go" and "-o" in args
                     }
-                    self.assertEqual(go_outputs, {name for name, package, _ in runtime if package == "-"})
+                    self.assertEqual(go_outputs, {name for name, package, *_ in runtime if package == "-"})
 
 
 if __name__ == "__main__":

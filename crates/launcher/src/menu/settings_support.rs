@@ -38,5 +38,5 @@ impl SupportLink {
 
 /// Attribution shown for the font bundled with the client.
 pub fn font_licenses() -> String {
-    "Cinnangles Sans\n\nBundled with Cinnabar.".to_owned()
+    concat!("Cinnangles Sans\n\nBundled with ", product_name!(), ".").to_owned()
 }

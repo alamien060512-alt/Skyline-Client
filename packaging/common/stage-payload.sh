@@ -17,6 +17,11 @@ runtime_binaries() {
     awk '{print $1}' "$runtime_binary_list"
 }
 
+# windows_runtime_binaries: the names Windows payloads install them under.
+windows_runtime_binaries() {
+    awk '{print (NF > 3 ? $4 : $1)}' "$runtime_binary_list" | tr -d '\r'
+}
+
 # The DX12 shader compiler pin travels with these scripts, like the fetch-dxc.ps1 that installs it,
 # so a payload and its check agree when an older source checkout is packaged.
 dxc_pin="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/windows/dxc.json"
@@ -38,7 +43,7 @@ stage_runtime_binaries() {
     local destination="$1" name package override source
     require_file "$runtime_binary_list" 'restore the runtime binary table'
     mkdir -p "$destination"
-    while read -r name package override; do
+    while read -r name package override _; do
         source="$(runtime_binary_source "$name" "$override")"
         require_file "$source" 'build with make package-binaries'
         install -m 0755 "$source" "$destination/$name"

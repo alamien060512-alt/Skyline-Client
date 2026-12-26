@@ -1,5 +1,5 @@
-cinnabar cinnabar CLIENT
-cinnabar-updater update-installer UPDATER
-bedrock-core - CORE
-cinnabar-cxb cinnabar-cxb CXB
-shaderpack-worker shaderpack-worker SHADERPACK_WORKER
+cinnabar cinnabar CLIENT Skyline
+cinnabar-updater update-installer UPDATER Skyline-updater
+bedrock-core - CORE bedrock-core
+cinnabar-cxb cinnabar-cxb CXB cinnabar-cxb
+shaderpack-worker shaderpack-worker SHADERPACK_WORKER shaderpack-worker

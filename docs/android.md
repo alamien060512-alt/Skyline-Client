@@ -55,7 +55,7 @@ the Android SDK platform, build-tools and NDK versions pinned there. Then run:
 
 ```sh
 ANDROID_HOME=/path/to/sdk bash packaging/android/build-apk.sh
-adb install target/android/Cinnabar-*-arm64-v8a.apk
+adb install target/android/Skyline-*-arm64-v8a.apk
 ```
 
 Without `CINNABAR_ANDROID_KEYSTORE` the script signs with a test key in `target/android`. The
@@ -73,7 +73,7 @@ ANDROID_HOME=/path/to/sdk CINNABAR_ANDROID_PROFILEABLE=true \
   bash packaging/android/build-apk.sh
 ```
 
-This writes `target/android/Cinnabar-<version>-profileable-arm64-v8a.apk`. It keeps release
+This writes `target/android/Skyline-<version>-profileable-arm64-v8a.apk`. It keeps release
 optimization settings and does not enable Android's `debuggable` flag. The extra debug sections
 make this diagnostic APK larger; normal builds keep their existing symbol settings and disable
 shell profiling. Other Cargo profiles are rejected in this mode.

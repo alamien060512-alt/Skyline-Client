@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_BINARIES = "packaging/common/runtime-binaries.txt"
 # The isolated shader-pack compiler's runtime-table name.
-WORKER = next(name for name, _, role in (line.split() for line in (ROOT / RUNTIME_BINARIES).read_text().splitlines())
+WORKER = next(name for name, _, role, _ in (line.split() for line in (ROOT / RUNTIME_BINARIES).read_text().splitlines())
               if role == "SHADERPACK_WORKER")
 
 
@@ -35,7 +35,7 @@ class DevBundleTests(unittest.TestCase):
             stub = root / "build.py"
             stub.write_text('''import pathlib, sys
 args=sys.argv[2:]
-if sys.argv[1]=='cargo':
+if sys.argv[1]=='cargo' and 'wasm32-unknown-unknown' not in args:
     profile=args[args.index('--profile')+1]
     output=pathlib.Path('target') / ('debug' if profile=='dev' else profile)
     output.mkdir(parents=True,exist_ok=True)

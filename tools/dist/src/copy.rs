@@ -77,7 +77,7 @@ pub(crate) fn executable_destination(platform: Platform, destination: &str) -> b
         && destination
             .strip_prefix(crate::layout::binary_root(platform))
             .is_some_and(|filename| {
-                crate::layout::runtime_binaries().any(|(name, _)| name == filename)
+                crate::layout::runtime_binaries().any(|[name, ..]| name == filename)
             })
 }
 

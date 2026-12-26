@@ -111,7 +111,7 @@ exit 0
     $resources = @(& bash -c 'source "$1"; resource_manifest windows' -- $manifest)
     if ($LASTEXITCODE -ne 0) { throw "Could not load actual Windows resource manifest" }
     $runtimeNames = @(Get-Content -LiteralPath (Join-Path $repo "packaging/common/runtime-binaries.txt") | ForEach-Object {
-        ($_ -split '\s+')[0] + ".exe"
+        ($_.Trim() -split '\s+')[3] + ".exe"
     })
     $libraries = @(& bash -c 'source "$1"; windows_runtime_libraries' -- $manifest)
     if ($LASTEXITCODE -ne 0 -or $libraries.Count -eq 0) { throw "Could not load the Windows runtime libraries" }

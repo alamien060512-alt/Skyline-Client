@@ -52,8 +52,8 @@ export CINNABAR_BUILD_COMMIT="${CINNABAR_BUILD_COMMIT:-$(git rev-parse HEAD)}"
 
 # The built-in mod is wasm, so it is built before the Android linker flags apply.
 cargo build --release --locked -p essentials-mod --target wasm32-unknown-unknown
-wasm_target_dir="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
-export CINNABAR_BUILTIN_MOD="$wasm_target_dir/wasm32-unknown-unknown/release/essentials_mod.wasm"
+target_dir="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+export CINNABAR_BUILTIN_MOD="$target_dir/wasm32-unknown-unknown/release/essentials_mod.wasm"
 
 # 16 KB pages: Android 15 devices may use them, and every LOAD segment must allow it.
 page_flags='-Wl,-z,max-page-size=16384'
@@ -62,7 +62,6 @@ cargo ndk -t "$abi" --platform "$min_sdk" build --profile "$profile" --locked -p
 cargo ndk -t "$abi" --platform "$min_sdk" build --profile "$profile" --locked -p asset-compiler --bin assetc
 read -r worker worker_package < <(awk '$3 == "SHADERPACK_WORKER" {print $1, $2}' "$runtime_binary_list")
 cargo ndk -t "$abi" --platform "$min_sdk" build --profile "$profile" --locked -p "$worker_package" --bin "$worker"
-target_dir="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
 # Cargo writes the `dev` profile's artifacts under `debug`.
 profile_dir="$profile"
 [[ "$profile" != dev ]] || profile_dir=debug

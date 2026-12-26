@@ -392,7 +392,14 @@ impl Worker<'_> {
         }
         let Some(keys) = self.keys else {
             if !library.mods.is_empty() {
-                notify("Marketplace downloads are not enabled in this build. Update Cinnabar or import a local mod.".into());
+                notify(
+                    concat!(
+                        "Marketplace downloads are not enabled in this build. Update ",
+                        launcher::product_name!(),
+                        " or import a local mod."
+                    )
+                    .into(),
+                );
             }
             return;
         };

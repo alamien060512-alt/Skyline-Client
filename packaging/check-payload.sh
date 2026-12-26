@@ -32,13 +32,14 @@ case "$platform" in
         ;;
     windows)
         # The admin image nests the install dir under a standard-folder name; find it by the client.
-        client="$(cd "$root" && find . -type f -name cinnabar.exe | sed 's|^\./||')"
-        [[ -n "$client" && "$client" != *$'\n'* ]] || { echo "expected exactly one cinnabar.exe under $root" >&2; exit 1; }
+        client_name="$(windows_runtime_binaries | head -n 1).exe"
+        client="$(cd "$root" && find . -type f -name "$client_name" | sed 's|^\./||')"
+        [[ -n "$client" && "$client" != *$'\n'* ]] || { echo "expected exactly one $client_name under $root" >&2; exit 1; }
         prefix="$(dirname -- "$client")/"
         [[ "$prefix" != ./ ]] || prefix=''
         resources="${prefix}resources/"
         required=()
-        while IFS= read -r name; do required+=("$prefix$name.exe"); done < <(runtime_binaries)
+        while IFS= read -r name; do required+=("$prefix$name.exe"); done < <(windows_runtime_binaries)
         while IFS= read -r name; do required+=("$prefix$name"); done < <(windows_runtime_libraries)
         optional=()
         # msiexec /a leaves a copy of the package beside the image.

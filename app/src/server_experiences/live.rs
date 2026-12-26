@@ -598,13 +598,20 @@ impl<H: Worker> Live<H> {
             .instances
             .iter()
             .filter_map(|(id, instance)| {
-                instance
-                    .stopped
-                    .map(|why| format!("Cinnabar: {id} client part stopped {why}."))
+                instance.stopped.map(|why| {
+                    format!(
+                        "{}: {id} client part stopped {why}.",
+                        launcher::PRODUCT_NAME
+                    )
+                })
             })
             .collect();
         if stopped.is_empty() {
-            return "Cinnabar: server code running (developer helper). F9: disable".into();
+            return concat!(
+                launcher::product_name!(),
+                ": server code running (developer helper). F9: disable"
+            )
+            .into();
         }
         format!("{} F9: disable server code", stopped.join(" "))
     }
