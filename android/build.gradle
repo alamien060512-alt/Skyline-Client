@@ -1,0 +1,8 @@
+// Builds the APK with `gradle assembleRelease`. packaging/android/build-apk.sh does the work and
+// lists what it needs, so Gradle, CI and the command line share one build.
+tasks.register('assembleRelease', Exec) {
+    group = 'build'
+    description = 'Builds the signed arm64 APK into target/android.'
+    workingDir = file('..')
+    commandLine 'bash', 'packaging/android/build-apk.sh'
+}

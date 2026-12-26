@@ -88,9 +88,11 @@ carry the notice “(c) Mojang AB. All rights reserved.” and are subject to th
 
 ## Window and installer icon
 
-- Files: `packaging/icons/cinnabar.svg`, `assets/branding/icon.png`
-- Provenance: original Cinnabar artwork; not Mojang content. The PNG is rasterized
-  from the SVG with `magick -background none packaging/icons/cinnabar.svg -resize 256x256 assets/branding/icon.png`.
+- Files: `Icon.png`, `assets/branding/icon.png`
+- Provenance: supplied by this fork's owner; not Mojang content. The second file is the first
+  scaled with `packaging/icons/render.sh <folder> 256`.
+- File: `packaging/icons/cinnabar.svg`, the Flatpak icon
+- Provenance: original Cinnabar artwork; not Mojang content.
 
 ## BedSim
 

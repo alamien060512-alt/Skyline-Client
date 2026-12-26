@@ -14,6 +14,12 @@ then downloads Mojang's sample resource pack and compiles the carriers into the 
 storage. Consent, progress and any failure appear on the startup screen. Keep the app open
 until setup finishes.
 
+The app also opens `minecraft:` links, which can name a server to join. A link sent while the
+client is running is ignored.
+
+`.github/workflows/build.yml` builds the APK on every push. Locally, run
+`packaging/android/build-apk.sh`, or `gradle assembleRelease` in `android/`, which calls it.
+
 ## Release APKs
 
 Tagged Beta and nightly releases include `Cinnabar-arm64-v8a.apk` and its checksum in

@@ -59,10 +59,24 @@
       </Component>
     </StandardDirectory>
 
+    <!-- Opens minecraft: links from launchers and web pages. -->
+    <Component Id="LinkHandler" Directory="INSTALLFOLDER" Guid="*">
+      <RegistryKey Root="HKCU" Key="Software\Classes\Cinnabar.minecraft">
+        <RegistryValue Type="string" Value="Minecraft link" KeyPath="yes" />
+        <RegistryValue Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]cinnabar.exe&quot; &quot;%1&quot;" />
+      </RegistryKey>
+      <!-- Offered beside the retail client, which keeps the scheme until the player picks another. -->
+      <RegistryValue Root="HKCU" Key="Software\Cinnabar\Capabilities" Name="ApplicationName" Type="string" Value="Cinnabar" />
+      <RegistryValue Root="HKCU" Key="Software\Cinnabar\Capabilities\UrlAssociations" Name="minecraft" Type="string" Value="Cinnabar.minecraft" />
+      <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="Cinnabar" Type="string" Value="Software\Cinnabar\Capabilities" />
+    </Component>
+
     <Feature Id="Main" Title="Cinnabar" Level="1">
       <Files Directory="INSTALLFOLDER" Include="$(Payload)\**" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="LinkHandler" />
     </Feature>
   </Package>
 </Wix>

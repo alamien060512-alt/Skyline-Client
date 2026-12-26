@@ -18,3 +18,7 @@ __pycache__/
 
 # Generated browser bindings.
 /web/site/pkg/
+
+# Gradle state for the android/ entry point.
+/android/.gradle/
+/android/build/

@@ -41,10 +41,10 @@ if (-not (Test-Path $font)) { throw "missing $font" }
 Copy-Item $font (Join-Path $resources "fonts")
 
 $icon = Join-Path $outPath "cinnabar.ico"
-magick -background none -density 384 (Join-Path $PSScriptRoot "../icons/cinnabar.svg") -define icon:auto-resize=256,128,64,48,32,16 $icon
+magick (Join-Path $PSScriptRoot "../../Icon.png") -define icon:auto-resize=256,128,64,48,32,16 $icon
 if ($LASTEXITCODE -ne 0) { throw "icon rendering failed" }
 $logo = Join-Path $outPath "cinnabar.png"
-magick -background none (Join-Path $PSScriptRoot "../icons/cinnabar.svg") -resize 64x64 $logo
+magick (Join-Path $PSScriptRoot "../../Icon.png") -resize 64x64 $logo
 if ($LASTEXITCODE -ne 0) { throw "logo rendering failed" }
 & (Join-Path $PSScriptRoot "set-executable-icon.ps1") -Executable (Join-Path $payload "cinnabar.exe") -Icon $icon
 

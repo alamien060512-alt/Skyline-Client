@@ -180,7 +180,8 @@ public final class BootstrapActivity extends Activity {
     private void finishSetup(String error) {
         if (isFinishing() || isDestroyed()) return;
         if (error == null) {
-            startActivity(new Intent(this, CinnabarActivity.class));
+            // A minecraft: link travels with the client's own intent, which the client reads.
+            startActivity(new Intent(this, CinnabarActivity.class).setData(getIntent().getData()));
             finish();
         } else if (error.isEmpty()) {
             finish();

@@ -112,9 +112,32 @@ fn run_client() -> Result<()> {
     cinnabar::platform_devices::ingress::set_capture_driver(set_pointer_capture_enabled);
     cinnabar::platform_display::set_frame_rate_limit_driver(set_frame_rate_limit);
     if cinnabar::lifecycle::before_run(false, false)? {
-        cinnabar::run(cinnabar::args::ClientArgs::default())?;
+        cinnabar::run(cinnabar::args::ClientArgs::from_link(launch_link(app)?))?;
     }
     Ok(())
+}
+
+/// The link in the activity's intent.
+fn launch_link(app: &AndroidApp) -> Result<Option<String>> {
+    // SAFETY: The activity owns the live VM for the life of this native thread.
+    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }?;
+    let mut env = vm.attach_current_thread_permanently()?;
+    // SAFETY: The activity owns this global reference for the life of this native thread.
+    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
+    let intent = env
+        .call_method(&activity, "getIntent", "()Landroid/content/Intent;", &[])?
+        .l()?;
+    if intent.is_null() {
+        return Ok(None);
+    }
+    let link = JString::from(
+        env.call_method(&intent, "getDataString", "()Ljava/lang/String;", &[])?
+            .l()?,
+    );
+    if link.is_null() {
+        return Ok(None);
+    }
+    Ok(Some(env.get_string(&link)?.into()))
 }
 
 /// `ApplicationInfo.nativeLibraryDir`, which changes with every APK install.

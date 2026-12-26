@@ -84,13 +84,23 @@ link_apk_resources "$out/AndroidManifest.xml" "$out/assets" "$out"
             application = re.search(r"(?m)^application: .* icon='([^']+)'", badging)
             self.assertIsNotNone(application, "application has no launcher icon")
             self.assertIn("launchable-activity:", badging)
+            manifest = subprocess.check_output(
+                [str(tools / "aapt2"), "dump", "xmltree", "--file", "AndroidManifest.xml", str(apk)], text=True)
+            for expected in ("android.intent.action.VIEW", '"minecraft"', "com.mojang.minecraftpe", "flarial.launcher"):
+                self.assertIn(expected, manifest)
             self.assertRegex(badging, r"application-icon-\d+:'[^']+'")
             with zipfile.ZipFile(apk) as archive:
-                icon = archive.read(application[1])
-                self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
-                width, height = struct.unpack(">II", icon[16:24])
-                self.assertEqual(width, height)
-                self.assertGreater(width, 1)
+                self.assertIn(application[1], archive.namelist())
+                for density, size, foreground in (("mdpi", 48, 108), ("hdpi", 72, 162),
+                                                  ("xhdpi", 96, 216), ("xxhdpi", 144, 324),
+                                                  ("xxxhdpi", 192, 432)):
+                    for name, expected in (("ic_launcher", size), ("ic_launcher_foreground", foreground)):
+                        paths = [path for path in archive.namelist()
+                                 if path.startswith(f"res/mipmap-{density}") and path.endswith(f"/{name}.png")]
+                        self.assertEqual(len(paths), 1, f"{density} {name}")
+                        icon = archive.read(paths[0])
+                        self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
+                        self.assertEqual(struct.unpack(">II", icon[16:24]), (expected, expected))
                 self.assertEqual(archive.read("assets/fixture.txt"), b"preserved APK asset")
                 ttf_info = archive.getinfo("assets/fixture.ttf")
                 self.assertEqual(ttf_info.compress_type, zipfile.ZIP_STORED)
