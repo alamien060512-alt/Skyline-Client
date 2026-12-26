@@ -476,6 +476,19 @@ request-command: func(command: string) -> result<_, string>;
 
 Sent as a player command request after frame returns; the command must be granted by name.
 
+<a id="send-chat"></a>
+
+### `send-chat`
+
+```wit
+send-chat: func(text: string) -> result<_, string>;
+```
+
+Requires `chat`. Sends a line of chat as the player after the frame returns, through the
+chat box's own queue and rate limit, so it may be dropped. Text is 1 to
+`MAX_SENT_CHAT_BYTES` of printable characters and never a slash command. Lines count
+toward the same limits per frame and second as commands.
+
 <a id="play-sound"></a>
 
 ### `play-sound`

@@ -9,14 +9,16 @@ mod tests;
 
 use crate::config::Profile;
 use crate::editor::{Rect, position};
+use crate::map::SIDE;
 use crate::module;
 use crate::modules::MODULES;
 use crate::table::Table;
+use crate::widgets::write;
 use serde_json::{Map, Value as Json, json};
 use std::collections::BTreeMap;
 
 /// Most lines a text widget shows.
-pub const LINES: usize = 3;
+pub const LINES: usize = 4;
 /// Armor slots and the held item.
 pub const GEAR: usize = 5;
 pub const EFFECTS: usize = 10;
@@ -35,16 +37,22 @@ const ICON_ROOM: f32 = 20.0;
 const KEY: f32 = 20.0;
 const KEY_GAP: f32 = 2.0;
 const SPACE_HEIGHT: f32 = 12.0;
+/// Side of the minimap, one unit for each cell, and the frame around it.
+const MAP: f32 = SIDE as f32;
+const MAP_BORDER: f32 = 1.5;
+/// How many times larger the large map is.
+const LARGE_MAP: f32 = 3.0;
 /// Longest text a binding carries, below the host's limit.
 const MAX_TEXT: usize = 200;
 
 /// Modules whose widget is only lines of text.
-pub const TEXT_WIDGETS: [usize; 12] = [
+pub const TEXT_WIDGETS: [usize; 13] = [
     module!("fps"),
     module!("cps"),
     module!("combo"),
     module!("reach"),
     module!("coordinates"),
+    module!("memory"),
     module!("ping"),
     module!("server"),
     module!("speed"),
@@ -95,6 +103,9 @@ pub struct Content {
     pub effects: Vec<Effect>,
     pub sidebar: Option<Sidebar>,
     pub markers: Vec<Marker>,
+    /// The map's cells, and whether it is shown large in the middle of the screen.
+    pub map: Option<String>,
+    pub large_map: bool,
 }
 
 impl Content {
@@ -106,7 +117,11 @@ impl Content {
             (module!("cps"), &["8 | 3 CPS"]),
             (module!("combo"), &["4 combo"]),
             (module!("reach"), &["2.84 blocks"]),
-            (module!("coordinates"), &["XYZ 120 64 -380", "N -Z"]),
+            (
+                module!("coordinates"),
+                &["XYZ 120 64 -380", "N -Z", "Birch Forest"],
+            ),
+            (module!("memory"), &["1.8 / 15.9 GB"]),
             (module!("ping"), &["32 ms"]),
             (module!("server"), &["play.example.net"]),
             (module!("speed"), &["5.61 m/s"]),
@@ -268,6 +283,11 @@ impl Hud {
         }) {
             self.sidebar(scene, content.sidebar.as_ref(), measure);
         }
+        if !same(module!("map"), &|last| {
+            last.map == content.map && last.large_map == content.large_map
+        }) {
+            self.map(scene, &content);
+        }
         if last
             .as_ref()
             .is_none_or(|last| last.content.markers != content.markers)
@@ -289,7 +309,7 @@ impl Hud {
         (!changes.is_empty()).then(|| {
             let mut patch = json!({});
             patch["binding_changes"] = Json::Object(changes);
-            patch.to_string()
+            write(&patch)
         })
     }
 
@@ -577,6 +597,18 @@ impl Hud {
             };
             self.set_text(&format!("#sidebar_{row}"), label);
             self.set_text(&format!("#sidebar_{row}_score"), &score);
+        }
+    }
+
+    fn map(&mut self, scene: &Scene<'_>, content: &Content) {
+        let module = module!("map");
+        let large = content.large_map && !scene.refused.contains(&module);
+        self.set("#map_large", json!(large));
+        let small = scene.editing.is_some() || (content.map.is_some() && !large);
+        let side = MAP + MAP_BORDER * 2.0;
+        let shown = self.widget(scene, module, small.then_some([side; 2]));
+        if let Some(cells) = content.map.as_ref().filter(|_| shown || large) {
+            self.set("#map", json!({ "cells": cells }));
         }
     }
 

@@ -2,8 +2,8 @@
 
 use mod_host::{
     CallbackBudget, ControlFrame, FRAME_FUEL, GameplaySnapshot, GameplayVector3, HudTextMeasure,
-    ModGrants, ModHost, PlayerStateEffect, PlayerStateItem, PlayerStateSlot, PlayerStateSnapshot,
-    SidebarRow, SidebarSnapshot, WorldObservation,
+    ModGrants, ModHost, ObservedChatMessage, PlayerStateEffect, PlayerStateItem, PlayerStateSlot,
+    PlayerStateSnapshot, SidebarRow, SidebarSnapshot, WorldObservation,
 };
 use std::path::Path;
 use std::process::Command;
@@ -63,6 +63,8 @@ struct Client {
     frame: u64,
     /// Gives every widget something to show that keeps changing.
     busy: bool,
+    chat: Vec<ObservedChatMessage>,
+    yaw: f32,
 }
 
 impl Client {
@@ -92,6 +94,8 @@ impl Client {
             peak: 0,
             frame: 0,
             busy: false,
+            chat: Vec::new(),
+            yaw: 0.0,
         }
     }
 
@@ -115,7 +119,7 @@ impl Client {
                 }),
                 Some(144.0 + if self.busy { self.frame % 10 } else { 0 } as f32),
                 self.busy.then(|| sidebar(self.frame)),
-                Vec::new(),
+                self.chat.clone(),
             )
             .unwrap();
         self.frame += 1;
@@ -127,7 +131,7 @@ impl Client {
                 y: 65.62,
                 z: -3.5,
             },
-            yaw: 0.0,
+            yaw: self.yaw,
             pitch: 0.0,
             attack_held: false,
             frame_seconds: controls.seconds,
@@ -155,6 +159,15 @@ impl Client {
 
     fn press(&mut self, key: &str) {
         self.frame(|controls| controls.keys_pressed.push(key.into()));
+    }
+
+    /// Turns modules on through the menu.
+    fn enable(&mut self, names: &[&str]) {
+        self.press("ShiftRight");
+        for name in names {
+            self.click(name, 1.0);
+        }
+        self.press("ShiftRight");
     }
 
     /// Presses the panel control labelled `label`.
@@ -318,6 +331,64 @@ fn the_editor_drags_widgets_and_keeps_the_hud_drawn() {
     client.frame(|_| {});
     assert_ne!(client.hud("#fps_at").unwrap(), before);
     assert!(client.peak < FRAME_TARGET, "{}", client.peak);
+}
+
+#[test]
+fn a_finished_game_is_answered_in_chat() {
+    let mut client = Client::new();
+    let line = |sequence, text: &str| ObservedChatMessage {
+        sequence,
+        text: text.into(),
+    };
+    client.frames(4);
+    client.chat.push(line(1, "Game over!"));
+    client.enable(&["Auto GG"]);
+    let mut sent = Vec::new();
+    for frame in 0..180 {
+        if frame == 60 {
+            client.chat.push(line(2, "\u{a7}aBlue has won the game!"));
+        }
+        client.frames(1);
+        sent.extend(client.host.take_chat());
+        assert!(frame > 60 || sent.is_empty(), "an older line was answered");
+    }
+    assert_eq!(sent, ["gg"]);
+}
+
+#[test]
+fn view_modules_reach_the_host_and_blur_follows_the_camera() {
+    let mut client = Client::new();
+    client.frames(4);
+    client.enable(&[
+        "Particle Multiplier",
+        "Block Outline",
+        "Motion Blur",
+        "Sky Color",
+        "Paperdoll",
+        "Tab List",
+    ]);
+    client.frames(2);
+    let presentation = client.host.presentation();
+    assert_eq!(presentation.paper_doll, Some(true));
+    assert_eq!(presentation.player_list.map(|list| list.max_rows), Some(20));
+    assert_eq!(
+        client.host.view_changes(),
+        mod_host::ViewChanges {
+            particle_density: Some(2.0),
+            hide_block_outline: true,
+            sky_tint: Some([1.0, 0.45, 0.8, 0.6]),
+        }
+    );
+    let blurring = |client: &Client| {
+        let (output, _) = client.host.render();
+        output.passes.iter().any(|pass| pass.enabled)
+    };
+    assert!(!blurring(&client), "the view is still");
+    client.yaw = 0.05;
+    client.frames(1);
+    assert!(blurring(&client));
+    client.frames(1);
+    assert!(!blurring(&client));
 }
 
 #[test]

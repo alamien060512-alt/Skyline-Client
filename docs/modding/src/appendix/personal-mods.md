@@ -172,12 +172,13 @@ a binding change repaints only the controls that read it. A root that draws
 itself, a `stack_panel` root or sizes measured from children or siblings keep the
 root as one cached control.
 
-Surfaces in HUDs and panels accept two host-resolved values:
+Surfaces in HUDs and panels accept two host-resolved values and one long one:
 
 ```json
 {"#helmet":{"item":{"identifier":"minecraft:diamond_helmet","metadata":0}},
  "#home":{"project":{"world":[10.5,64,-3]}},
- "#target":{"project":{"actor":42,"offset":[0,2.1,0]}}}
+ "#target":{"project":{"actor":42,"offset":[0,2.1,0]}},
+ "#map":{"cells":"0011 220"}}
 ```
 
 Bind an item value to an `inventory_item_renderer` node's `#item_renderer_data`;
@@ -188,6 +189,20 @@ point is in front of the camera, inside the root and, for an actor, present. Act
 points need `players` for players and `entities` for other actors. When a control's
 own `#offset` and `#visible` are its only projected bindings, the host moves its
 cached artwork instead of painting it again.
+
+A `custom` node with the renderer `cinnabar_cells` fills itself with a grid of flat
+colours, such as a map:
+
+```json
+{"type":"custom","renderer":"cinnabar_cells","size":[64,64],"columns":4,
+ "colors":[[0.2,0.5,1],[0.4,0.7,0.3],[1,1,1]],
+ "bindings":[{"binding_name":"#map","binding_name_override":"#cells"}]}
+```
+
+Its text holds one ASCII character per cell, row by row from the top: `0` is the
+first colour, the next character the second, and any character past the palette,
+such as a space, leaves the cell empty. A grid holds up to 64 by 64 cells and 64
+colours. Bind it with a `cells` value, because text values stop at 256 bytes.
 
 A panel node `{"type":"custom","renderer":"cinnabar_hud_control","control":"armor"}`
 draws the named control `armor` of the same mod's HUD document, with the HUD's

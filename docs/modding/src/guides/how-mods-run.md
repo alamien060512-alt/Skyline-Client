@@ -17,6 +17,36 @@ A mod targeting the `player-mod` world gets optional event callbacks on top of `
 
 Input edges expire, while the latest layout and session changes wait for a callback lane. That is, a key press is a fact about one frame, but a screen layout change is delivered when there is budget to deliver it rather than dropped.
 
+## Mods laid out for Fabric
+
+A folder, `.jar` or `.zip` with a `fabric.mod.json` works as a mod when its `client` or `main` entrypoint names a WebAssembly component instead of a Java class:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "zoom-plus",
+  "version": "1.2.0",
+  "name": "Zoom Plus",
+  "entrypoints": { "client": ["zoom.wasm"] },
+  "custom": { "cinnabar:grants": { "hud": true, "camera": true } }
+}
+```
+
+At startup the client copies mods from `games/com.mojang/mods` into the mod list. It looks in its own data folder first, then in the folder given by `--minecraft-dir` and in installed copies of Minecraft. A copied mod starts switched off with no permissions; the player turns both on in the Mods menu. A changed source replaces the copy at the next start, and a mod the player removed stays removed.
+
+The manifest's name, version, description, authors, license and icon fill in what the component does not declare itself. `cinnabar:grants` takes the [permission request](grants.md) and must be left out when the component carries its own. Java mods cannot run, and dependencies and mixins are ignored.
+
+Fabric's usual hooks map to these exports:
+
+| Hook | Export |
+| --- | --- |
+| Client tick | `frame`, once per rendered frame; `input.read-controls` gives the seconds passed |
+| World render | `frame`, with the [`render`](../reference/render.md) interface |
+| HUD render | `frame`, with [`hud.set-surface`](../reference/hud.md) |
+| Packet send and receive | `on_batch` of a [packet mod](packet-mods.md), before the packet passes |
+| Attack and interact | `filter-actions` of the [action filter](../reference/action-filter.md), before the action happens |
+| Chat send and receive | `handle-chat-send` and `handle-chat-message` |
+
 ## Server policy
 
 A server can turn things off for its own connection. It sends complete snapshots; each newer one replaces the last, so anything it no longer lists is allowed again. A dimension change keeps the snapshot, and disconnecting or transferring to another server clears it. A policy only ever turns things off, and your mod's settings file, grants and registration are never changed by it.

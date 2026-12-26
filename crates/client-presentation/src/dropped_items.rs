@@ -661,6 +661,7 @@ impl DroppedItemPublisher<'_, '_> {
             .and_then(|scene| scene.0.held_models());
         stream.authority().dropped_items_into(partial_tick, dropped);
         preparation::apply_item_scales(dropped, icons.mod_ui().mod_presentation());
+        preparation::apply_item_pose(dropped, icons.mod_ui().mod_presentation());
         let mut dial_models = dials::DialModels::default();
         let budget = match self.device.as_ref() {
             Some(device) => cached_device_budget(

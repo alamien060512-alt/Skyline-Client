@@ -29,11 +29,16 @@ pub fn encode_control(control: PhysicalControl) -> Option<u16> {
     }
 }
 
-/// Rejects persisted controls the desktop capture path cannot produce.
+/// The control of a saved code, whatever modifiers it needs. Rejects persisted controls the
+/// desktop capture path cannot produce.
 pub fn decode_control(code: u16) -> Option<PhysicalControl> {
-    match code {
-        0x04..=0xe7 => Some(PhysicalControl::KeyboardUsage(code)),
-        0x101..=0x108 => Some(PhysicalControl::MouseButton((code - 0x100) as u8)),
+    let modifiers = code & super::chords::MODIFIER_BITS;
+    match code ^ modifiers {
+        0x200.. if modifiers != 0 => None,
+        0x04..=0xe7 => Some(PhysicalControl::KeyboardUsage(code ^ modifiers)),
+        0x101..=0x108 => Some(PhysicalControl::MouseButton(
+            ((code ^ modifiers) - 0x100) as u8,
+        )),
         0x200..=0x21f => Some(PhysicalControl::GamepadButton((code - 0x200) as u8)),
         0x304..=0x305 => Some(PhysicalControl::GamepadAxis {
             axis: (code - 0x300) as u8,

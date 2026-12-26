@@ -20,6 +20,9 @@ impl MenuAction {
             Self::SettingsStorage(super::settings_storage::StorageAction::Search) => {
                 Some(MenuField::StorageQuery)
             }
+            Self::GlobalResources(crate::global_resources::Action::EditOnlineQuery) => {
+                Some(MenuField::PackQuery)
+            }
             Self::LocalWorld(action) => action.field(),
             Self::WorldSettings(crate::local_worlds::in_world::Action::OptionField(id)) => {
                 Some(MenuField::WorldOption(id))

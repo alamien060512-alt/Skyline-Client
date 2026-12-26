@@ -7,6 +7,7 @@ use super::App;
 use crate::hud::Sidebar;
 use crate::module;
 use crate::observed::{Item, KEY_ACTIONS, KeyState, Status, Time, World};
+use crate::overrides::Overrides;
 use mod_api::player_mod::cinnabar::extension::{clock, facts, input, player_state};
 use std::collections::BTreeMap;
 
@@ -14,6 +15,7 @@ use std::collections::BTreeMap;
 const GROUP_SECONDS: f64 = 0.02;
 const GROUPS: usize = 4;
 const COMBAT_EVENTS: u32 = 4;
+const CHAT_LINES: u32 = 4;
 const BINDINGS_PER_PAGE: u32 = 16;
 
 #[derive(Default)]
@@ -24,6 +26,9 @@ pub(super) struct Observer {
     /// The last combat event seen; none until events from before this session are skipped.
     combat: u64,
     caught_up: bool,
+    /// The last chat line seen; lines from before the module was on are skipped.
+    chat: u64,
+    chat_caught_up: bool,
     textures: BTreeMap<i32, String>,
     bindings: Option<u64>,
     bindings_at: f64,
@@ -120,7 +125,16 @@ impl App {
         });
         if self.observed.enter(world, self.now) {
             self.observer.revisions = None;
+            // The host drops what a world's mod changed; only the player's key stays.
+            self.applied = Overrides {
+                freelook: self.applied.freelook.take(),
+                ..Overrides::default()
+            };
+            self.observer.chat = 0;
+            self.observer.chat_caught_up = false;
         }
+        self.observed.biome = player_state::read_biome().ok().flatten();
+        self.observe_chat();
         if let Ok(Some(motion)) = player_state::read_motion() {
             let (x, y, z) = motion.velocity;
             self.observed.velocity = [x, y, z];
@@ -132,8 +146,34 @@ impl App {
         });
     }
 
+    /// Passes new chat lines to the replies.
+    fn observe_chat(&mut self) {
+        if !self.on(module!("auto_gg")) {
+            self.observer.chat_caught_up = false;
+            return;
+        }
+        let Ok(lines) = player_state::read_chat(self.observer.chat, CHAT_LINES) else {
+            return;
+        };
+        let caught_up = self.observer.chat_caught_up;
+        self.observer.chat_caught_up |= lines.len() < CHAT_LINES as usize;
+        for line in lines {
+            self.observer.chat = line.sequence;
+            if caught_up {
+                self.replies
+                    .heard(self.now, &line.text, self.store.profile());
+            }
+        }
+    }
+
     fn observe_numbers(&mut self) {
         self.observed.fps = player_state::read_fps().ok().flatten();
+        if self.on(module!("memory")) {
+            self.observed.memory = player_state::read_memory()
+                .ok()
+                .flatten()
+                .map(|memory| (memory.used, memory.total));
+        }
         if self.on(module!("ping")) {
             self.observed.ping = player_state::read_ping().ok().flatten();
         }

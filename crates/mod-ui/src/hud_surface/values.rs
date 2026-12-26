@@ -10,6 +10,7 @@ pub(crate) fn scalar(value: &SurfaceValue) -> Scalar {
         SurfaceValue::Bool(value) => Scalar::Bool(*value),
         SurfaceValue::Number(value) => Scalar::Num(*value),
         SurfaceValue::Text(value) => Scalar::Text(value.clone()),
+        SurfaceValue::Cells(value) => Scalar::Text(value.cells.clone()),
         SurfaceValue::Vector(value) => Scalar::Json(json!(value)),
         SurfaceValue::Item(_) => Scalar::Json(serde_json::Value::Null),
         SurfaceValue::Project(_) => Scalar::Json(json!([0., 0.])),

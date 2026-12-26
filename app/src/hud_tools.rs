@@ -1,7 +1,7 @@
 //! Function-key client tools: screenshot capture (F2), the F3 debug overlay and the performance
 //! report, plus the local worlds' menu thumbnails, which share the screenshot's frame capture.
 
-mod debug_overlay;
+pub(crate) mod debug_overlay;
 mod performance_report;
 mod screenshot;
 mod world_thumbnail;

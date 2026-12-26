@@ -199,6 +199,9 @@ pub struct ContentMenu {
     /// Mods-tab work for the mod runtime; disclosure toggles apply in place.
     pub mod_actions: Vec<launcher::mods::Action>,
     pub mods: std::sync::Arc<launcher::mods::Snapshot>,
+    /// Schematics-tab work for the schematic tools.
+    pub schematic_actions: Vec<launcher::schematics::Action>,
+    pub schematics: std::sync::Arc<launcher::schematics::Snapshot>,
     minecraft_import: std::sync::Arc<launcher::minecraft_import::Snapshot>,
     minecraft_import_requests: Vec<launcher_host::minecraft_import::Request>,
     replays: replays::Replays,
@@ -579,6 +582,7 @@ impl MenuRuntime {
                 self.text.name.clear();
                 self.text.address.clear();
                 self.text.port.set_text(DEFAULT_PORT);
+                self.text.safety = Default::default();
                 self.enter(MenuScreen::AddServer);
                 self.focus_field(MenuField::Name);
             }
@@ -680,6 +684,7 @@ impl MenuRuntime {
             | MenuAction::AddPort
             | MenuAction::EditSkinName
             | MenuAction::SearchFriends => {}
+            MenuAction::AddSafety => self.text.safety = self.text.safety.next(),
             MenuAction::AddSave => {
                 // Saving pops the form back to the tab that opened it.
                 if self.save_draft() {
@@ -723,6 +728,7 @@ impl MenuRuntime {
                     let (address, port) = split_address(&server.address);
                     self.text.address.set_text(&address);
                     self.text.port.set_text(&port);
+                    self.text.safety = server.safety;
                     self.enter(MenuScreen::AddServer);
                     self.text.editing = Some(index);
                     self.focus_field(MenuField::Name);
@@ -776,6 +782,7 @@ impl MenuRuntime {
                         .apply_server_list(action);
             }
             MenuAction::SelectRealm(index) => self.catalog.feeds.selected_realm = Some(index),
+            MenuAction::Schematics(action) => self.content.schematic_actions.push(action),
             MenuAction::GlobalResources(action) => {
                 self.content.global_resource_actions.push(action)
             }

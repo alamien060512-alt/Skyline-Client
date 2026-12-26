@@ -26,7 +26,7 @@ pub fn set_minecraft_dir(directory: &Path) {
 }
 
 /// The game-data folders of the Bedrock installs on this machine, for a player's own request to
-/// look in them. Only profile folder names are listed, never account files.
+/// look in them and for the mods a player put in one. Only profile folder names are listed, never account files.
 pub fn game_data_roots() -> Vec<PathBuf> {
     let Ok(sources) = locations::discover(&locations::current()) else {
         return Vec::new();

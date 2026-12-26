@@ -168,6 +168,16 @@ impl ModHost {
         }
     }
 
+    /// Supplies what `player-state.read-memory` and `player-state.read-biome` report.
+    pub fn set_client_facts(&mut self, facts: &crate::ClientFacts) {
+        self.instance.set_client_facts(facts);
+    }
+
+    /// Committed changes to how the client draws the world.
+    pub fn view_changes(&self) -> crate::ViewChanges {
+        self.instance.view_changes()
+    }
+
     /// Supplies the effects that show nothing to `facts.read-invisible-effects`, as IDs in
     /// any order.
     pub fn set_invisible_effects(&mut self, effects: &[i32]) {

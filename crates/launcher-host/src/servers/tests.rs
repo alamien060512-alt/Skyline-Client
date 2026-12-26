@@ -26,6 +26,7 @@ fn sample_server(name: &str, address: &str) -> SavedServer {
         address: address.to_owned(),
         favorite: true,
         last_joined_unix: 1_700_000_000,
+        safety: Default::default(),
     }
 }
 

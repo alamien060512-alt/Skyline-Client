@@ -20,6 +20,8 @@ pub(super) struct SettingsInput {
     pub(super) geometry: SettingsFocusGeometry,
     pub(super) slider_drag: Option<u16>,
     pub(super) shader_slider_drag: Option<(u32, u16, u16)>,
+    /// Modifier keys pressed during a binding capture and still held, in press order.
+    pub(super) capture_held: Vec<semantic_input::PhysicalControl>,
 }
 
 impl MenuRuntime {
@@ -753,6 +755,7 @@ impl MenuRuntime {
                     MenuAction::AddName,
                     MenuAction::AddAddress,
                     MenuAction::AddPort,
+                    MenuAction::AddSafety,
                     MenuAction::AddBack,
                 ];
                 if !self.text.name.as_str().trim().is_empty()

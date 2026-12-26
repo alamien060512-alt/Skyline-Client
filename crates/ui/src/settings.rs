@@ -296,6 +296,8 @@ pub struct VideoSettings {
     pub far_terrain: render_api::far_terrain::FarTerrainMode,
     /// Chunks meshed in full detail, or `render_api::far_terrain::FULL_DETAIL_AUTO`.
     pub full_detail_distance_chunks: u32,
+    /// How far explored terrain is drawn past the far horizon, in chunks; zero is off.
+    pub distant_horizon_chunks: u32,
 }
 
 impl Default for VideoSettings {
@@ -334,6 +336,7 @@ impl Default for VideoSettings {
             native_skybox_offset: assets::DEFAULT_NATIVE_SKYBOX_OFFSET,
             far_terrain: render_api::far_terrain::FarTerrainMode::DEFAULT,
             full_detail_distance_chunks: render_api::far_terrain::FULL_DETAIL_AUTO,
+            distant_horizon_chunks: 0,
         }
     }
 }

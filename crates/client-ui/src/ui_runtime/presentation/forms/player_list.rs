@@ -67,6 +67,13 @@ impl UiPresentationRuntime {
             next,
             renderers: &mut [],
         };
+        list.set_style(
+            self.screens
+                .mod_ui
+                .mod_presentation()
+                .player_list
+                .unwrap_or_default(),
+        );
         list.set_header(runtime.session.player_roster.level_name());
         list.paint(
             renderer,

@@ -209,7 +209,7 @@ fn spawn_spawn_packet(
         .as_deref()
         .map(parse_molang_variables)
         .unwrap_or_default();
-    system.spawn(&SpawnRequest {
+    system.spawn_burst(&SpawnRequest {
         effect: event.effect.to_string(),
         position,
         variables,
@@ -318,7 +318,7 @@ fn spawn_item_icon(
         return;
     };
     if let Some(tile) = item_tile(icons, identifier, aux.max(0) as u32) {
-        system.spawn(&item_icon_request(position, tile, count));
+        system.spawn_burst(&item_icon_request(position, tile, count));
     }
 }
 
@@ -357,14 +357,14 @@ fn route_level_event(
     match classify_level_event(event_id, data) {
         Some(LevelParticle::DragonEggTeleport { displacement }) => {
             for request in dragon_egg_teleport_requests(position, displacement, sequence) {
-                system.spawn(&request);
+                system.spawn_burst(&request);
             }
         }
         Some(LevelParticle::Named {
             effect,
             spell_color,
         }) => {
-            system.spawn(&native_request(effect, position, spell_color));
+            system.spawn_burst(&native_request(effect, position, spell_color));
         }
         Some(LevelParticle::Note { color }) => {
             let mut request =
@@ -374,7 +374,7 @@ fn route_level_event(
                 ("note_color.g".into(), color[1]),
                 ("note_color.b".into(), color[2]),
             ];
-            system.spawn(&request);
+            system.spawn_burst(&request);
         }
         Some(LevelParticle::BlockBreak { runtime_id }) => {
             route_block_break(
@@ -391,7 +391,7 @@ fn route_level_event(
             let block = floor_cell(position);
             if let Some(found) = block_tile(routing.stream, routing.mode, runtime_id as u32, block)
             {
-                system.spawn(&terrain_request(
+                system.spawn_burst(&terrain_request(
                     BLOCK_BREAK_EFFECT,
                     block,
                     found.tile,
@@ -420,7 +420,7 @@ fn route_level_event(
 
 fn burst(system: &mut ParticleSystem, effect: &str, origin: [f32; 3], pieces: u64, seed: u64) {
     for request in burst_requests(effect, origin, pieces, seed) {
-        system.spawn(&request);
+        system.spawn_burst(&request);
     }
 }
 
@@ -481,7 +481,7 @@ fn route_notice(system: &mut ParticleSystem, routing: &Routing<'_>, notice: &Act
         ActorStatusKind::BabyAge => {
             let mut body = notice.position;
             body[1] += height * BODY_HEIGHT_FRACTION;
-            system.spawn(&native_request(
+            system.spawn_burst(&native_request(
                 assets::facts::ParticleEffect::CropGrowthEmitter,
                 body,
                 None,
@@ -491,7 +491,7 @@ fn route_notice(system: &mut ParticleSystem, routing: &Routing<'_>, notice: &Act
             if notice.runtime_id == routing.stream.authority().local_player_runtime_id()
                 && let Some(actor) = routing.stream.authority().actor(notice.runtime_id)
             {
-                system.spawn(&totem_activation_request(
+                system.spawn_burst(&totem_activation_request(
                     actor.runtime_id,
                     actor.position,
                     actor.native_position(),
@@ -514,7 +514,7 @@ fn route_notice(system: &mut ParticleSystem, routing: &Routing<'_>, notice: &Act
                 && let Some(icons) = routing.icons
                 && let Some(tile) = item_tile(icons, &identifier, (notice.data & 0xffff) as u32)
             {
-                system.spawn(&eating_item_request(notice.eating_position, tile));
+                system.spawn_burst(&eating_item_request(notice.eating_position, tile));
             }
         }
         ActorStatusKind::FishHookPosition
@@ -532,7 +532,7 @@ fn route_fishing(system: &mut ParticleSystem, routing: &Routing<'_>, notice: &Ac
     match notice.kind {
         ActorStatusKind::FishHookBite => {
             for request in fishing_bite_requests(notice.position, hook.bottom, hook.width) {
-                system.spawn(&request);
+                system.spawn_burst(&request);
             }
         }
         ActorStatusKind::FishHookPosition => {
@@ -547,14 +547,14 @@ fn route_fishing(system: &mut ParticleSystem, routing: &Routing<'_>, notice: &Ac
                 hook.fish_angle,
                 seed,
             ) {
-                system.spawn(&request);
+                system.spawn_burst(&request);
             }
         }
         ActorStatusKind::FishHookTease => {
             if let Some(cell) = fish_tease_cell(notice.position, hook.bottom, hook.fish_offset)
                 && routing.world.fluid(cell) == Fluid::Water
             {
-                system.spawn(&fish_tease_request(cell));
+                system.spawn_burst(&fish_tease_request(cell));
             }
         }
         _ => {}
@@ -591,7 +591,7 @@ fn spawn_local_bite(
         return;
     };
     if let Some(position) = local_bite_position(routing.stream, camera, first_person) {
-        system.spawn(&eating_item_request(position.to_array(), tile));
+        system.spawn_burst(&eating_item_request(position.to_array(), tile));
     }
 }
 
@@ -669,6 +669,7 @@ type ParticleFrameContext<'w, 's> = (
     Option<Res<'w, client_presentation::actor_publication::GroundEffectWearers>>,
     Option<Res<'w, client_interaction::movement::MovementTicker>>,
     Local<'s, ParticleShapes>,
+    Option<Res<'w, crate::environment::ModEnvironment>>,
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -704,6 +705,7 @@ fn drive_particles(
         ground_wearers,
         movement,
         mut shapes,
+        mod_environment,
     ): ParticleFrameContext<'_, '_>,
 ) {
     let (time, actor_alpha) = frame_time;
@@ -755,6 +757,11 @@ fn drive_particles(
         server_camera.as_deref(),
     );
     system.set_camera(camera_position);
+    system.set_burst_density(
+        mod_environment
+            .and_then(|environment| environment.view.particle_density)
+            .unwrap_or(1.0),
+    );
     ambient.drive(
         time.delta(),
         &view,
@@ -912,5 +919,5 @@ fn route_critical(
         .map_or(1.8, |(min, max)| max[1] - min[1]);
     let mut position = actor.position;
     position[1] += height * HEAD_HEIGHT_FRACTION;
-    system.spawn(&critical_hit_request(magic, position, particle_count));
+    system.spawn_burst(&critical_hit_request(magic, position, particle_count));
 }

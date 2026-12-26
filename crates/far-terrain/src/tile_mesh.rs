@@ -173,6 +173,22 @@ impl TileMesh {
             .chain(partial.iter().copied())
     }
 
+    /// A tile of distant terrain, which never stands in for a detailed one's columns.
+    pub(crate) fn distant(
+        key: TileKey,
+        colours: Box<[u8]>,
+        [min_y, max_y]: [i16; 2],
+        quads: Box<[PackedQuad]>,
+    ) -> Self {
+        Self {
+            quads,
+            colours,
+            min_y,
+            max_y,
+            ..Self::empty(key)
+        }
+    }
+
     /// An invisible tile without allocating or aggregating surface cells.
     pub(crate) fn empty(key: TileKey) -> Self {
         Self {

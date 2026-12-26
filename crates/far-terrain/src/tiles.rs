@@ -58,7 +58,7 @@ impl TileKey {
         (0..side).flat_map(move |dz| (0..side).map(move |dx| ColumnPos::new(x + dx, z + dz)))
     }
 
-    fn children(self) -> [Self; 4] {
+    pub(crate) fn children(self) -> [Self; 4] {
         let level = self.level - 1;
         let (x, z) = (self.x * 2, self.z * 2);
         [(0, 0), (1, 0), (0, 1), (1, 1)].map(|(dx, dz)| Self {

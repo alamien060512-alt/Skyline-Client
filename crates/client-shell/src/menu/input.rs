@@ -867,6 +867,13 @@ pub fn drive_menu_input(
                 ));
             }
             KeyCode::Enter | KeyCode::NumpadEnter
+                if menu.text.field == Some(MenuField::PackQuery) =>
+            {
+                menu.activate(launcher::menu::MenuAction::GlobalResources(
+                    launcher::global_resources::Action::SearchOnline,
+                ));
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter
                 if menu.text.field == Some(MenuField::SkinName) =>
             {
                 menu.activate(launcher::menu::MenuAction::DressingRoom(

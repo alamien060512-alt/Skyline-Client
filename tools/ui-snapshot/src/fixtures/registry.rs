@@ -878,6 +878,18 @@ pub(super) const STATES: &[State] = &[
         fixture: || settings_screens::settings_keyboard_layout(false),
     },
     State {
+        name: "settings-keyboard-shared",
+        size: KEYBOARD_SIZE,
+        gui_scale: GUI_SCALE,
+        fixture: settings_screens::settings_keyboard_shared,
+    },
+    State {
+        name: "add-server",
+        size: SIZE,
+        gui_scale: GUI_SCALE,
+        fixture: out_of_game::add_server,
+    },
+    State {
         name: "settings-keyboard-azerty",
         size: KEYBOARD_SIZE,
         gui_scale: GUI_SCALE,

@@ -154,8 +154,20 @@ pub(super) fn remove_server() -> Fixture {
         address: "example.invalid".into(),
         favorite: false,
         last_joined_unix: 0,
+        safety: Default::default(),
     });
     Fixture::Menu(view)
+}
+
+/// The Add Server form, filled in with the strict profile.
+pub(super) fn add_server() -> Fixture {
+    let mut view = menu();
+    view.screen = MenuScreen::AddServer;
+    view.name = "Example server".into();
+    view.address = "example.invalid".into();
+    view.port = launcher::menu::DEFAULT_PORT.into();
+    view.safety = launcher::menu::safety::SafetyProfile::Strict;
+    Fixture::Menu(Box::new(view))
 }
 
 /// Shows the cached-data deletion confirmation.

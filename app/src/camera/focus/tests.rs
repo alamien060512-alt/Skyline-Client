@@ -718,6 +718,7 @@ fn explicit_join_keeps_return_authorization_across_loading() {
                     address: "127.0.0.1".into(),
                     favorite: false,
                     last_joined_unix: 0,
+                    safety: Default::default(),
                 }],
             )
             .unwrap();

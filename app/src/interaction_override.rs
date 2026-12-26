@@ -16,6 +16,21 @@ pub struct ModInteraction {
     pub block_mining_target: Option<[f32; 3]>,
 }
 
+impl ModInteraction {
+    /// Drops what the connected server's profile does not allow.
+    pub(crate) fn limit(&mut self, safety: launcher::menu::safety::SafetyProfile) {
+        if !safety.allows_mod_overrides() {
+            self.attack_reach = None;
+            self.block_breaks.clear();
+        }
+        if !safety.allows_mod_input() {
+            self.attack_pulse = false;
+            self.block_mining = false;
+            self.block_mining_target = None;
+        }
+    }
+}
+
 /// Applies a bounded personal actor reach without enabling attacks forbidden by the mode.
 pub fn effective_reach(default: f64, interaction: Option<&ModInteraction>) -> f64 {
     if default <= 0.0 {
@@ -42,6 +57,31 @@ mod tests {
     use gameplay::melee::{Crosshair, TargetRange, classify, pick_actor};
 
     use super::*;
+
+    #[test]
+    fn a_server_profile_limits_what_mods_send() {
+        use launcher::menu::safety::SafetyProfile::{Singleplayer, Strict, Vanilla};
+        let limited = |safety| {
+            let mut interaction = ModInteraction {
+                block_breaks: vec![[0; 3]],
+                attack_reach: Some(4.0),
+                attack_pulse: true,
+                block_mining: true,
+                block_mining_target: Some([0.0; 3]),
+                ..Default::default()
+            };
+            interaction.limit(safety);
+            (
+                interaction.attack_reach.is_some() && !interaction.block_breaks.is_empty(),
+                interaction.attack_pulse
+                    && interaction.block_mining
+                    && interaction.block_mining_target.is_some(),
+            )
+        };
+        assert_eq!(limited(Singleplayer), (true, true));
+        assert_eq!(limited(Vanilla), (false, true));
+        assert_eq!(limited(Strict), (false, false));
+    }
 
     /// Admits a remote player at a fixed distance along the test ray.
     fn player(distance: f32) -> ActorSnapshot {

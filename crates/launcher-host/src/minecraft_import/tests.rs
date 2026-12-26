@@ -353,6 +353,7 @@ fn merged_servers_preserve_large_valid_lists() {
             ),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         })
         .collect::<Vec<_>>();
     let (merged, skipped) = preview::merge_servers(&[], &incoming);

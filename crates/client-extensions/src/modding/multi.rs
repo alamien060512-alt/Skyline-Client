@@ -377,6 +377,13 @@ impl ModHosts {
         }
     }
 
+    /// Supplies the client's facts about itself to every loaded mod.
+    pub fn set_client_facts(&mut self, facts: &mod_host::ClientFacts) {
+        for host in &mut self.hosts {
+            host.set_client_facts(facts);
+        }
+    }
+
     /// Supplies the effects that show nothing to every loaded mod's `facts` reads.
     pub fn set_invisible_effects(&mut self, effects: &[i32]) {
         for host in &mut self.hosts {
@@ -822,6 +829,7 @@ pub struct Merged {
     pub weather_override: Option<[f32; 2]>,
     /// Every mod's fog requests combined; any mod skipping a medium's fog skips it.
     pub fog_suppression: mod_render::FogSuppression,
+    pub view: mod_host::ViewChanges,
     pub attack_reach: Option<f32>,
     pub attack_pulse: bool,
     /// Any active mod requesting an ordinary crosshair mining hold.
@@ -835,6 +843,7 @@ pub struct Merged {
     /// Every mod's control modes combined as intents are; any mod turning one on turns it on.
     pub control_modes: Option<GameplayControlModes>,
     pub commands: Vec<String>,
+    pub chat: Vec<String>,
     pub cues: Vec<ModCue>,
 }
 
@@ -889,7 +898,9 @@ impl Merged {
         self.time_override = self.time_override.or(host.time_override());
         self.weather_override = self.weather_override.or(host.weather_override());
         self.fog_suppression = self.fog_suppression.union(host.fog_suppression());
+        self.view = self.view.or(host.view_changes());
         self.commands.extend(host.take_commands());
+        self.chat.extend(host.take_chat());
         self.cues.extend(host.take_cues());
     }
 }

@@ -29,9 +29,27 @@ pub fn level(amplifier: i32) -> String {
 /// An effect's name from its icon path, such as `textures/ui/jump_boost_effect`.
 pub fn effect_name(texture: &str) -> String {
     let file = texture.rsplit('/').next().unwrap_or(texture);
-    file.strip_suffix("_effect")
-        .unwrap_or(file)
-        .split('_')
+    title(file.strip_suffix("_effect").unwrap_or(file))
+}
+
+/// A biome's name from its identifier, such as `minecraft:birch_forest`.
+pub fn biome(identifier: &str) -> String {
+    title(identifier.rsplit(':').next().unwrap_or(identifier))
+}
+
+/// Memory in use, as a share of what the device has when `percent`.
+pub fn memory(used: u64, total: u64, percent: bool) -> String {
+    const GIB: f64 = (1_u64 << 30) as f64;
+    if percent {
+        format!("{:.0}% RAM", used as f64 * 100.0 / total.max(1) as f64)
+    } else {
+        format!("{:.1} / {:.1} GB", used as f64 / GIB, total as f64 / GIB)
+    }
+}
+
+/// Snake case as separate capitalised words.
+fn title(name: &str) -> String {
+    name.split('_')
         .filter_map(|word| {
             let mut letters = word.chars();
             let first = letters.next()?.to_uppercase();
@@ -129,6 +147,16 @@ pub fn durability_color(damage: u32, max: u32) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn biomes_and_memory_read_naturally() {
+        assert_eq!(biome("minecraft:birch_forest"), "Birch Forest");
+        assert_eq!(biome("plains"), "Plains");
+        let gib = 1 << 30;
+        assert_eq!(memory(3 * gib / 2, 16 * gib, false), "1.5 / 16.0 GB");
+        assert_eq!(memory(4 * gib, 16 * gib, true), "25% RAM");
+        assert_eq!(memory(1, 0, true), "100% RAM");
+    }
 
     #[test]
     fn times_and_levels_read_naturally() {

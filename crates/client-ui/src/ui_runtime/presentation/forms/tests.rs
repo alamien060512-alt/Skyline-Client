@@ -572,6 +572,7 @@ fn the_server_list_builds_only_visible_rows() {
                 address: format!("10.0.0.{}:19132", index % 250),
                 favorite: false,
                 last_joined_unix: 0,
+                safety: Default::default(),
             })
             .collect();
         presentation.set_menu_view(Some(view));

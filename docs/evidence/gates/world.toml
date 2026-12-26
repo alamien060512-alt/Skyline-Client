@@ -325,6 +325,13 @@ paths = ["crates/far-terrain/src/extract.rs", "crates/far-terrain/src/disk.rs"]
 summary = "Far terrain omits the Nether, custom dimensions, caves buried over 32 blocks and Java dh_* programs; old caches draw ice and glass solid; far water hides more of its bed than near water; seasonal snow waits for a reload; light is an estimate until a lit column is summarised again."
 closes_when = "Each limit is removed or accepted by the owner."
 
+[[gap]]
+id = "world-distant-horizon"
+kind = "provisional"
+paths = ["crates/far-terrain/src/horizon.rs", "app/src/far_terrain.rs"]
+summary = "The Distant Horizon draws only columns the server has sent before, as one opaque height and look per cell without light; never-visited terrain stays empty because no Bedrock world generator is available, and its GPU cost is unmeasured."
+closes_when = "Unvisited terrain is generated from a known seed or the owner accepts explored terrain only, and tier captures record quads and frame cost at 4,096 chunks."
+
 # Block states and models
 [[gap]]
 id = "world-residual-family-inventory"
@@ -734,3 +741,10 @@ kind = "unverified"
 paths = ["app/src/schematic_tools.rs", "crates/schematics"]
 summary = "Schematic holograms compare Java states through the approximate Bedrock mapping, draw tinted cubes instead of the wanted blocks, and have no rendered or live acceptance."
 closes_when = "A recorded run shows every status for a vanilla build, and the wanted blocks are drawn as models."
+
+[[gap]]
+id = "world-schematic-easy-place"
+kind = "unverified"
+paths = ["app/src/schematic_tools/easy_place.rs", "app/src/schematic_tools/items.rs"]
+summary = "Easy Place selects only the pressed block's hotbar item, not held repeats or the wanted facing, and neither it nor the material list has a live run."
+closes_when = "A recorded build on a server uses both."

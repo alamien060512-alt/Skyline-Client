@@ -106,10 +106,14 @@ impl ItemResolver<'_> {
         stack: &protocol::NetworkItemStack,
         correction: Option<i32>,
     ) -> Option<f32> {
-        let maximum = self
-            .authority
-            .and_then(|authority| authority.item_durability(stack.network_id).maximum());
-        self.runtime.stack_durability(stack, maximum, correction)
+        self.runtime
+            .stack_durability(stack, self.maximum_durability(stack), correction)
+    }
+
+    /// The registry's durability of an unworn item.
+    pub fn maximum_durability(&self, stack: &protocol::NetworkItemStack) -> Option<u32> {
+        self.authority
+            .and_then(|authority| authority.item_durability(stack.network_id).maximum())
     }
 }
 

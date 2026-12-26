@@ -21,6 +21,7 @@ pub(super) struct ModObservation<'w, 's> {
         With<client_presentation::camera::FlyCamera>,
     >,
     frame_rate: Local<'s, presentation_facts::FrameRate>,
+    client_facts: client_facts::Observer<'w, 's>,
     module_observer: Local<'s, module_observations::ModuleObserver>,
     terrain: Local<'s, terrain::TerrainSampling>,
     actor_style: Option<ResMut<'w, client_presentation::actor_publication::ActorPresentationStyle>>,
@@ -67,6 +68,7 @@ pub(super) fn drive_mod(
         mut drawing,
         cameras,
         mut frame_rate,
+        mut client_facts,
         mut module_observer,
         mut terrain,
         mut actor_style,
@@ -319,6 +321,7 @@ pub(super) fn drive_mod(
         Vec::new()
     };
     let fps = frame_rate.sample(std::time::Instant::now());
+    extension.hosts.set_client_facts(client_facts.read(now));
     // Taking the snapshot writes only the sidebar projection's cache, which a build refreshes too.
     let sidebar = world_observation
         .as_ref()
@@ -471,6 +474,7 @@ pub(super) fn drive_mod(
         .hosts
         .iter_mut()
         .any(|host| host.attack_pulse_requested());
+    let safety = menu.as_deref().map(MenuRuntime::safety).unwrap_or_default();
     let use_requested = extension
         .hosts
         .iter_mut()
@@ -481,7 +485,7 @@ pub(super) fn drive_mod(
         &mut extension.hosts,
         enabled,
         time.elapsed().as_micros(),
-        [attack_requested, use_requested],
+        [attack_requested, use_requested].map(|wanted| wanted && safety.allows_mod_input()),
     );
     interaction.attack_pulse = attack_pulse;
     if let Some(policy) = item_use.as_deref_mut() {
@@ -554,7 +558,8 @@ pub(super) fn drive_mod(
         extension.hosts.host(index).is_active() && extension.hosts.host(index).grants().movement
     });
     gameplay.synchronize_jump_scope(movement_allowed && captured && !absorbed, &ui);
-    gameplay.pulse_jump(merged.jump_pulse && !merged.jump_cancel, &ui);
+    let jump = merged.jump_pulse && !merged.jump_cancel && safety.allows_mod_input();
+    gameplay.pulse_jump(jump, &ui);
     let break_scope = gameplay
         .world
         .as_ref()
@@ -588,6 +593,7 @@ pub(super) fn drive_mod(
         .block_mining_target
         .filter(|_| enabled)
         .map(|p| [p.x, p.y, p.z]);
+    interaction.limit(safety);
     let regular_camera = (0..extension.hosts.host_count()).any(|index| {
         let host = extension.hosts.host(index);
         host.is_active() && host.has_camera_output()
@@ -631,6 +637,13 @@ pub(super) fn drive_mod(
     gameplay.apply_control_modes(merged.control_modes);
     gameplay.apply_movement_input(merged.movement_input, captured && !absorbed, &ui);
     send_commands(network.as_deref(), ui.session_id(), merged.commands);
+    if !merged.chat.is_empty() {
+        send_chat(
+            &mut ui,
+            merged.chat,
+            u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX),
+        );
+    }
     if let Some(mut cues) = cues {
         cues.0 = merged.cues;
     }
@@ -669,6 +682,7 @@ pub(super) fn drive_mod(
     if let Some(environment) = environment.as_deref_mut() {
         environment.weather = merged.weather_override;
         environment.fog = merged.fog_suppression;
+        environment.view = merged.view;
     }
     *action_scope = world_observation
         .as_ref()

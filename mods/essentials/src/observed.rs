@@ -59,6 +59,9 @@ pub struct Time {
 pub struct Observed {
     pub fps: Option<f32>,
     pub ping: Option<u32>,
+    /// Bytes this client occupies and the device has.
+    pub memory: Option<(u64, u64)>,
+    pub biome: Option<String>,
     pub world: Option<World>,
     pub yaw: f32,
     pub velocity: [f32; 3],
@@ -194,6 +197,16 @@ impl Observed {
                 .map(|blocks| vec![format!("{blocks:.2} blocks")]),
         );
         show(
+            module!("memory"),
+            self.memory.map(|(used, total)| {
+                vec![format::memory(
+                    used,
+                    total,
+                    profile.flag(module!("memory", "percent")),
+                )]
+            }),
+        );
+        show(
             module!("ping"),
             self.ping.map(|ping| vec![format!("{ping} ms")]),
         );
@@ -293,6 +306,11 @@ impl Observed {
         let mut lines = vec![format!("XYZ {x} {y} {z}")];
         if profile.flag(module!("coordinates", "facing")) {
             lines.push(format::facing(self.yaw).into());
+        }
+        if profile.flag(module!("coordinates", "biome"))
+            && let Some(biome) = &self.biome
+        {
+            lines.push(format::biome(biome));
         }
         let scaled = |factor: f32| {
             let [x, _, z] = world.position.map(|axis| format::block(axis * factor));

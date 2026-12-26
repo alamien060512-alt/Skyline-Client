@@ -17,8 +17,8 @@ use chunk_pipeline::{
 };
 use client_state::RuntimeSettings;
 use far_terrain::{
-    ColumnPos, EncodedSummary, FarTerrainCache, FarTerrainConfig, FarTiles, NearMask,
-    RetiringSession, SummaryBudget, TerrainForm, TileLimits, TileView,
+    ColumnPos, DistantTerrain, DistantView, EncodedSummary, FarTerrainCache, FarTerrainConfig,
+    FarTiles, NearMask, RetiringSession, SummaryBudget, TerrainForm, TileLimits, TileView,
 };
 use render_api::{
     HardwareTier,
@@ -45,6 +45,7 @@ type PublicationKey = ((u64, u64, u64, u64, usize, Option<i32>), u64, [i32; 2], 
 pub(crate) struct FarTerrain {
     cache: FarTerrainCache,
     tiles: FarTiles,
+    distant: DistantTerrain,
     drained: Vec<FarColumnSummary>,
     unloaded: Vec<::world::ChunkKey>,
     near: Arc<NearMask>,
@@ -93,6 +94,7 @@ impl FarTerrain {
         Self {
             cache: FarTerrainCache::new(FarTerrainConfig::default(), disk_root, version_base()),
             tiles: far_tiles(),
+            distant: DistantTerrain::default(),
             drained: Vec::new(),
             unloaded: Vec::new(),
             near: Arc::new(NearMask::default()),
@@ -489,6 +491,7 @@ pub(crate) fn feed_far_terrain(
         far.near_view = None;
         far.published = None;
         far.horizon_blocks = None;
+        far.distant.set_view(None);
         far.publication = None;
         far.target_maps = TerrainTargetMaps::default();
         far.drained.clear();
@@ -550,6 +553,7 @@ pub(crate) fn feed_far_terrain(
     let Some(stream) = world.stream().filter(|_| enabled) else {
         far.cache.poll_budgeted(now, &mut summary_budget);
         far.horizon_blocks = None;
+        far.distant.set_view(None);
         if far.published.take().is_some() {
             *scene = FarTerrainScene {
                 publications: scene.publications.clone(),
@@ -598,9 +602,32 @@ pub(crate) fn feed_far_terrain(
     far.cache.poll_budgeted(now, &mut summary_budget);
     let changed = far.cache.store().take_changed();
     far.tiles.mark_changed(&changed);
+    let distant_reach = (video.distant_horizon_chunks * 16) as i32;
+    let distant_view = palette
+        .as_ref()
+        .filter(|_| distant_reach > horizon * 16)
+        .zip(far.cache.directory())
+        .map(|(palette, directory)| DistantView {
+            directory,
+            palette: palette.clone(),
+            centre: [centre.x, centre.z].map(|axis| {
+                let blocks = axis * 16;
+                blocks.div_euclid(DISTANT_VIEW_STEP) * DISTANT_VIEW_STEP + DISTANT_VIEW_STEP / 2
+            }),
+            // The camera may stand anywhere in its step, so the rings overlap by one.
+            inner_blocks: horizon * 16 - DISTANT_VIEW_STEP,
+            reach_blocks: distant_reach,
+        });
+    far.distant.set_view(distant_view);
+    let distant_changed = far.distant.poll();
+    // Distant tiles share the renderer's storage; past half of it they would crowd out nearer
+    // ones, so then none is drawn.
+    let distant = [far.distant.tiles().len(), far.distant.quads()].map(|used| used as u32);
+    let distant_fits = distant[0] <= capacity.slots / 2 && distant[1] <= capacity.quads / 2;
+    let distant = if distant_fits { distant } else { [0; 2] };
     far.tiles.set_limits(TileLimits::within_storage(
-        capacity.slots,
-        capacity.quads,
+        capacity.slots - distant[0],
+        capacity.quads - distant[1],
         (loaded.max(0) * 16) as f32,
     ));
     far.tiles.set_view(TileView::around(
@@ -614,10 +641,19 @@ pub(crate) fn feed_far_terrain(
         far.tiles.update(far.cache.store(), now);
     }
     let revision = far.tiles.revision();
-    if near_changed || far.published != Some(revision) || scene.capacity != capacity {
+    if near_changed
+        || distant_changed
+        || far.published != Some(revision)
+        || scene.capacity != capacity
+    {
         *scene = FarTerrainScene {
             publications: scene.publications.clone(),
-            tiles: far.tiles.drawn().into(),
+            tiles: far
+                .tiles
+                .drawn()
+                .into_iter()
+                .chain(far.distant.tiles().iter().filter(|_| distant_fits).cloned())
+                .collect(),
             near: Arc::clone(&far.near),
             residency: scene.residency.clone(),
             target: scene.target.clone(),
@@ -629,6 +665,9 @@ pub(crate) fn feed_far_terrain(
             .tiles
             .draws_past(past)
             .then(|| far.tiles.reach_blocks().round().min((horizon * 16) as f32));
+        if distant_fits && !far.distant.tiles().is_empty() {
+            far.horizon_blocks = Some(distant_reach as f32);
+        }
     }
     // A CPU-ready tile may still be waiting for its upload or a covering GPU fallback.
     let store = far.cache.store();
@@ -661,6 +700,16 @@ pub(crate) fn feed_far_terrain(
         scene.set_changed();
     }
 }
+
+/// Distant terrain follows the camera in steps of this many blocks, so it is rebuilt only
+/// now and then.
+const DISTANT_VIEW_STEP: i32 = 256;
+
+const _: () = assert!(
+    render_api::far_terrain::DISTANT_HORIZON_CHUNKS
+        [render_api::far_terrain::DISTANT_HORIZON_CHUNKS.len() - 1]
+        == far_terrain::config::MAX_DISTANT_CHUNKS
+);
 
 const _: () = assert!(
     render_api::far_terrain::MAX_FAR_HORIZON_CHUNKS == far_terrain::config::MAX_HORIZON_CHUNKS

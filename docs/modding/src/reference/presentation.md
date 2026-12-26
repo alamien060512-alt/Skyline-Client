@@ -295,6 +295,55 @@ record item-scale {
 | `identifier` | `string` |  |
 | `scale` | `f32` |  |
 
+<a id="type-item-pose"></a>
+
+### `item-pose`
+
+How dropped items are drawn, as factors of their native motion. `spin` is 0 to
+`MAX_ITEM_SPIN` and 0 leaves each item facing its own way. `hover` is 0 to 1 and 0 rests
+items on the ground. `tilt` leans flat items back from upright, 0 to 90 degrees; blocks
+stay level. Pickup and the item's position are unchanged.
+
+```wit
+record item-pose {
+    spin: f32,
+    hover: f32,
+    tilt: f32,
+}
+```
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `spin` | `f32` |  |
+| `hover` | `f32` |  |
+| `tilt` | `f32` |  |
+
+<a id="type-player-list-style"></a>
+
+### `player-list-style`
+
+How the held player list is drawn. `max-rows` is 1 to `MAX_PLAYER_LIST_ROWS` before the
+list starts another column, `row-height` is `MIN_PLAYER_LIST_ROW_HEIGHT` to
+`MAX_PLAYER_LIST_ROW_HEIGHT` GUI units, and the opacities are 0 to 1.
+
+```wit
+record player-list-style {
+    max-rows: u32,
+    row-height: f32,
+    background-opacity: f32,
+    row-opacity: f32,
+    heads: bool,
+}
+```
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `max-rows` | `u32` |  |
+| `row-height` | `f32` |  |
+| `background-opacity` | `f32` |  |
+| `row-opacity` | `f32` |  |
+| `heads` | `bool` |  |
+
 <a id="type-chat-action"></a>
 
 ### `chat-action`
@@ -396,6 +445,43 @@ Retained; replaces every item scale from this mod, at most `MAX_ITEM_SCALES` row
 distinct identifiers. An empty list restores native sizes.
 
 Types: [`item-scale`](presentation.md#type-item-scale).
+
+<a id="set-item-pose"></a>
+
+### `set-item-pose`
+
+```wit
+set-item-pose: func(pose: option<item-pose>) -> result<_, string>;
+```
+
+Retained; the earliest loaded mod's pose applies, and none restores the native one.
+
+Types: [`item-pose`](presentation.md#type-item-pose).
+
+<a id="set-paper-doll"></a>
+
+### `set-paper-doll`
+
+```wit
+set-paper-doll: func(shown: option<bool>) -> result<_, string>;
+```
+
+Retained: true keeps the HUD's native player figure drawn, false hides it, and none
+leaves it to the game, which shows it for a moment while the player sneaks, flies or
+changes armor. The player's own setting to hide it still applies. The earliest loaded
+mod's value applies.
+
+<a id="set-player-list-style"></a>
+
+### `set-player-list-style`
+
+```wit
+set-player-list-style: func(style: option<player-list-style>) -> result<_, string>;
+```
+
+Retained; the earliest loaded mod's style applies, and none restores the native one.
+
+Types: [`player-list-style`](presentation.md#type-player-list-style).
 
 <a id="set-gui-scale"></a>
 

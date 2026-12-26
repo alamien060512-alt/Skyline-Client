@@ -123,6 +123,7 @@ fn extra_large_servers_keeps_scrolled_group_drag_inside_small_windows() {
                     address: "fixture.test:19132".into(),
                     favorite: false,
                     last_joined_unix: 0,
+                    safety: Default::default(),
                 }]
                 .into();
                 Arc::make_mut(&mut view.settings_options)

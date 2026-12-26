@@ -13,9 +13,25 @@ pub(crate) fn select(
     let Some(target) = client_interaction::hotbar::slot_for_action(action, current) else {
         return;
     };
-    if current == target {
-        return;
+    if current != target {
+        select_slot(&mut player, &mut item_use, target);
     }
+}
+
+/// Selects a known slot the way its number key does.
+pub(crate) fn select_known(
+    In(target): In<u8>,
+    mut player: ResMut<client_state::PlayerRuntime>,
+    mut item_use: ResMut<client_interaction::item_use::ItemUseRuntime>,
+) {
+    select_slot(&mut player, &mut item_use, target);
+}
+
+fn select_slot(
+    player: &mut client_state::PlayerRuntime,
+    item_use: &mut client_interaction::item_use::ItemUseRuntime,
+    target: u8,
+) {
     let game_mode = player.facts.player_game_mode();
     player
         .inventory

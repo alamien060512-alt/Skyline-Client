@@ -6,9 +6,10 @@ use bevy::{
     prelude::{Query, Res, With},
 };
 use client_world::{DroppedItemView, MAX_DROPPED_ITEM_COPIES};
+use protocol::ITEM_ACTOR_NETWORK_OFFSET;
 use render_model::{
     ActorCullView, DroppedItemInstance, DroppedItemModel, DroppedItemShape, DroppedItemSpawnPose,
-    dropped_item::DroppedItemFrustum, native_dropped_item_transform,
+    dropped_item::DroppedItemFrustum, native_dropped_item_transform, tilt_dropped_sprite,
 };
 
 /// Sampled frame inputs shared by dropped-item and rope publication.
@@ -58,6 +59,22 @@ pub(super) fn apply_item_scales(
         if let Some(scale) = identifier.and_then(|identifier| mods.item_scale(identifier)) {
             view.render_scale *= scale;
         }
+    }
+}
+
+/// Poses every drop as a mod asks. Without their spin, items keep distinct headings.
+pub(super) fn apply_item_pose(
+    dropped: &mut [DroppedItemView],
+    mods: &ui::mod_presentation::Presentation,
+) {
+    let Some(pose) = mods.item_pose else {
+        return;
+    };
+    for view in dropped {
+        view.yaw_radians =
+            view.yaw_radians * pose.spin + view.bob_phase * (1.0 - pose.spin).max(0.0);
+        view.hover = pose.hover;
+        view.tilt_radians = pose.tilt.to_radians();
     }
 }
 
@@ -152,8 +169,15 @@ impl DropPreparation<'_> {
             DroppedItemSpawnPose::new(self.native_origin, self.camera)
         });
         let mut position = self.view.position;
-        position[1] +=
+        let bob =
             pose.bob(self.view.age_ticks, self.view.bob_phase, shape) * self.view.bob_multiplier;
+        let hover = self.view.hover;
+        position[1] += if hover == 1.0 {
+            bob
+        } else {
+            let resting = shape.resting_height(self.view.render_scale) - ITEM_ACTOR_NETWORK_OFFSET;
+            resting + (bob - resting) * hover
+        };
         let yaw = pose.yaw(self.view.yaw_radians);
         let mut transforms = [[[0.0; 4]; 3]; MAX_DROPPED_ITEM_COPIES];
         let mut remainders = [[0.0; 3]; MAX_DROPPED_ITEM_COPIES];
@@ -175,7 +199,12 @@ impl DropPreparation<'_> {
             };
             let placed = |origin| {
                 let scale = self.view.render_scale;
-                native_dropped_item_transform(origin, yaw, offset, scale, shape)
+                let rows = native_dropped_item_transform(origin, yaw, offset, scale, shape);
+                if shape == DroppedItemShape::Sprite && self.view.tilt_radians != 0.0 {
+                    tilt_dropped_sprite(rows, self.view.tilt_radians)
+                } else {
+                    rows
+                }
             };
             *rows = placed(position);
             // The copy's offset turns with the item, so it rounds apart from the position.
@@ -221,6 +250,8 @@ impl DropPreparation<'_> {
                 view.bob_multiplier,
                 view.render_scale,
                 view.yaw_radians,
+                view.hover,
+                view.tilt_radians,
             ]
             .into_iter()
             .all(f32::is_finite)

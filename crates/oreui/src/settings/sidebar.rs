@@ -89,6 +89,7 @@ const fn tab(section: launcher::menu::settings_sections::SettingSection) -> Tab 
         GlobalTexturePack => (Some(SETTINGS_ICONS[8]), [159, 108, 44], Glyph::Chest, None),
         Shaders => (None, [193, 142, 62], Glyph::Landscape, None),
         Mods => (None, [112, 76, 160], Glyph::Puzzle, None),
+        Schematics => (None, [74, 120, 160], Glyph::Grid, None),
         StorageManagement => (
             Some(SETTINGS_ICONS[9]),
             [141, 126, 73],

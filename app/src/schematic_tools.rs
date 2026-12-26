@@ -1,8 +1,12 @@
-//! Schematic holograms, controlled with `.schem` chat lines that never leave the client.
+//! Schematic holograms, controlled from the Schematics settings tab or with `.schem` chat lines
+//! that never leave the client.
 
 mod command;
+pub(crate) mod easy_place;
 mod files;
 mod hologram;
+mod items;
+mod menu;
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -10,7 +14,8 @@ use bevy::{prelude::*, time::Real};
 use chunk_pipeline::WorldStream;
 use client_interaction::movement::PhysicsCollisionRegistries;
 use client_presentation::local_player::LocalPlayerFrameCarrier;
-use client_shell::ui_resources::UiRuntimeResource;
+use client_shell::menu::MenuRuntime;
+use client_shell::ui_resources::{UiPresentationResource, UiRuntimeResource};
 use client_state::ClientFrameSet;
 use command::Command;
 use crossbeam_channel::{Receiver, TryRecvError};
@@ -36,6 +41,7 @@ struct Loaded {
     placed: Placed,
     layers: LayerFilter,
     visible: bool,
+    materials: Vec<schematics::MaterialCount>,
 }
 
 /// The loaded schematic and pending commands. A new session starts without either.
@@ -49,7 +55,15 @@ pub(crate) struct SchematicTools {
     hologram: Hologram,
     states: JavaStates,
     corners: [Option<[i32; 3]>; 2],
+    pinned: bool,
+    easy_place: bool,
+    /// When the pinned list was last published; `None` while none is.
+    pinned_at: Option<std::time::Duration>,
+    panel: menu::Panel,
 }
+
+/// How often the pinned list counts the carried items again.
+const PINNED_REFRESH: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl SessionScoped for SchematicTools {
     fn next_session(&mut self) -> Self {
@@ -68,6 +82,10 @@ impl SchematicTools {
             hologram: Hologram::default(),
             states: JavaStates::default(),
             corners: [None; 2],
+            pinned: false,
+            easy_place: false,
+            pinned_at: None,
+            panel: menu::Panel::default(),
         }
     }
 
@@ -122,9 +140,19 @@ impl SchematicTools {
         feet: [i32; 3],
         blocks: &mut impl FnMut(&mut JavaStates, [i32; 3]) -> Option<BlockState>,
     ) -> Vec<String> {
-        let Some(command) = command::parse(text) else {
-            return vec![format!("Unknown command: .schem {text}. Try .schem help")];
-        };
+        match command::parse(text) {
+            Some(command) => self.apply(command, feet, blocks),
+            None => vec![format!("Unknown command: .schem {text}. Try .schem help")],
+        }
+    }
+
+    /// Carries a command out and returns the lines to show.
+    fn apply(
+        &mut self,
+        command: Command,
+        feet: [i32; 3],
+        blocks: &mut impl FnMut(&mut JavaStates, [i32; 3]) -> Option<BlockState>,
+    ) -> Vec<String> {
         let one = |line: String| vec![line];
         match command {
             Command::Help => command::HELP.map(str::to_owned).into(),
@@ -170,6 +198,24 @@ impl SchematicTools {
             }
             Command::Status => self.status(),
             Command::Materials => self.materials(),
+            Command::Pin(pinned) => {
+                self.pinned = pinned;
+                one(if pinned {
+                    "Material list pinned"
+                } else {
+                    "Material list unpinned"
+                }
+                .to_owned())
+            }
+            Command::EasyPlace(on) => {
+                self.easy_place = on;
+                one(if on {
+                    "Easy Place is on, except on servers set to Strict"
+                } else {
+                    "Easy Place is off"
+                }
+                .to_owned())
+            }
             Command::Corner(index, position) => {
                 let position = position.unwrap_or(feet);
                 self.corners[index] = Some(position);
@@ -230,7 +276,7 @@ impl SchematicTools {
         let Some(loaded) = &self.loaded else {
             return vec!["No schematic is loaded".to_owned()];
         };
-        let materials = schematics::materials(loaded.placed.schematic());
+        let materials = &loaded.materials;
         let mut lines: Vec<_> = materials
             .iter()
             .take(MAX_LISTED)
@@ -315,6 +361,7 @@ impl SchematicTools {
                 );
                 self.hologram = Hologram::default();
                 self.loaded = Some(Loaded {
+                    materials: schematics::materials(&schematic),
                     placed: Placed::new(
                         Arc::new(schematic),
                         Placement {
@@ -407,6 +454,10 @@ fn drive(
     mut tools: ResMut<SchematicTools>,
     mut ui: ResMut<UiRuntimeResource>,
     mut overlay: OverlayWriter,
+    player_runtime: Res<client_state::PlayerRuntime>,
+    debug: Option<Res<crate::hud_tools::debug_overlay::DebugOverlayState>>,
+    mut presentation: ResMut<UiPresentationResource>,
+    mut runtime_menu: ResMut<MenuRuntime>,
 ) {
     let tools = &mut *tools;
     let (Some(stream), Some(collisions), Some(player)) = (
@@ -415,6 +466,7 @@ fn drive(
         frame.snapshot(),
     ) else {
         overlay.set(Layer::Schematic, Arc::default());
+        menu::publish(&mut runtime_menu, Default::default());
         return;
     };
     let feet = player.feet().to_array().map(|axis| axis.floor() as i32);
@@ -426,16 +478,31 @@ fn drive(
     }
     let mut lines = Vec::new();
     lines.extend(tools.finish_task(feet));
+    tools.panel.report(&lines);
+    let mut blocks = |states: &mut JavaStates, position| {
+        let mut world = WorldBlocks {
+            stream,
+            collisions,
+            states,
+        };
+        world.block(position).cloned()
+    };
     for text in std::mem::take(&mut tools.commands) {
-        lines.extend(tools.run(&text, feet, &mut |states, position| {
-            WorldBlocks {
-                stream,
-                collisions,
-                states,
+        lines.extend(tools.run(&text, feet, &mut blocks));
+    }
+    if !runtime_menu.content.schematic_actions.is_empty() {
+        let shown = Arc::clone(&runtime_menu.content.schematics);
+        for action in std::mem::take(&mut runtime_menu.content.schematic_actions) {
+            if let Some(command) = menu::command(action, &shown) {
+                let answer = tools.apply(command, feet, &mut blocks);
+                tools.panel.report(&answer);
             }
-            .block(position)
-            .cloned()
-        }));
+        }
+    }
+    if tools.panel.is_due(&runtime_menu, time.elapsed()) {
+        let carried = items::carried(stream, collisions, &player_runtime);
+        let snapshot = menu::snapshot(tools, &carried, runtime_menu.safety());
+        menu::publish(&mut runtime_menu, snapshot);
     }
     if !lines.is_empty() {
         let now = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -457,6 +524,34 @@ fn drive(
         _ => Arc::default(),
     };
     overlay.set(Layer::Schematic, vertices);
+    // F3 draws in the same place and goes first.
+    if debug.is_some_and(|debug| debug.is_visible()) {
+        tools.pinned_at = None;
+        return;
+    }
+    let now = time.elapsed();
+    let list = tools.loaded.as_ref().filter(|_| tools.pinned);
+    if match (tools.pinned_at, list) {
+        (None, None) => true,
+        (Some(at), Some(_)) => now.saturating_sub(at) < PINNED_REFRESH,
+        _ => false,
+    } {
+        return;
+    }
+    let mut lines = list.map(|loaded| {
+        items::pinned(
+            &loaded.placed.schematic().name,
+            &loaded.materials,
+            &items::carried(stream, collisions, &player_runtime),
+        )
+    });
+    tools.pinned_at = lines.is_some().then_some(now);
+    if presentation
+        .bypass_change_detection()
+        .swap_debug_lines(&mut lines)
+    {
+        presentation.set_changed();
+    }
 }
 
 #[cfg(test)]

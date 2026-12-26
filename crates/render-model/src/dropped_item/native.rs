@@ -38,6 +38,17 @@ pub enum DroppedItemShape {
     Shield,
 }
 
+impl DroppedItemShape {
+    /// Height of the drawn origin above the ground when the item rests on it.
+    #[must_use]
+    pub fn resting_height(self, actor_scale: f32) -> f32 {
+        match self {
+            Self::Sprite => 0.0,
+            Self::Cube | Self::Shield => CUBE_SCALE * actor_scale * 0.5,
+        }
+    }
+}
+
 /// Native per-item first-render capture. Walking closer later never restarts the animation.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DroppedItemSpawnPose {
@@ -110,9 +121,49 @@ pub fn native_dropped_item_transform(
     dropped_item_transform(center, yaw, scale)
 }
 
+/// Half a sprite slab's thickness in model units.
+const SPRITE_HALF_DEPTH: f32 = 1.0 / 32.0;
+
+/// Leans a native sprite `transform` back around its middle, keeping its lowest edge at the
+/// height it stood on.
+#[must_use]
+pub fn tilt_dropped_sprite(transform: [[f32; 4]; 3], radians: f32) -> [[f32; 4]; 3] {
+    let (sine, cosine) = radians.sin_cos();
+    // The middle stands half a unit up; lying down it is half the slab's depth up.
+    let height = 0.5 * cosine + SPRITE_HALF_DEPTH * sine;
+    transform.map(|[x, y, z, origin]| {
+        let (up, back) = (cosine * y - sine * z, sine * y + cosine * z);
+        [x, up, back, origin + (y * height - up * 0.5)]
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tilted_sprite_turns_around_its_middle_and_stays_on_the_ground() {
+        let standing = native_dropped_item_transform(
+            [1.0, 2.0, 3.0],
+            0.7,
+            [0.0; 3],
+            1.0,
+            DroppedItemShape::Sprite,
+        );
+        let point = |rows: [[f32; 4]; 3], [x, y, z]: [f32; 3]| {
+            rows.map(|[a, b, c, origin]| a * x + b * y + c * z + origin)
+        };
+        assert_eq!(tilt_dropped_sprite(standing, 0.0), standing);
+        let flat = tilt_dropped_sprite(standing, std::f32::consts::FRAC_PI_2);
+        let middle = point(flat, [0.0, 0.5, 0.0]);
+        assert!((middle[0] - 1.0).abs() < 1e-6 && (middle[2] - 3.0).abs() < 1e-6);
+        for y in [0.0, 1.0] {
+            for z in [-SPRITE_HALF_DEPTH, SPRITE_HALF_DEPTH] {
+                assert!(point(flat, [0.0, y, z])[1] >= 2.0 - 1e-6, "{y} {z}");
+            }
+        }
+        assert!((point(flat, [0.0, 0.5, SPRITE_HALF_DEPTH])[1] - 2.0).abs() < 0.03);
+    }
 
     #[test]
     fn native_bob_has_no_provisional_center_lift_and_uses_sine_index_truncation() {

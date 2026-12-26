@@ -71,6 +71,10 @@ impl HardwareTier {
 /// The farthest horizon on any device, in chunks from the player.
 pub const MAX_FAR_HORIZON_CHUNKS: u32 = 255;
 
+/// The "Distant Horizon" setting's choices in chunks; the first draws nothing past the far
+/// horizon.
+pub const DISTANT_HORIZON_CHUNKS: [u32; 5] = [0, 512, 1024, 2048, 4096];
+
 /// The "Full-detail distance" setting's Auto value; other values are chunks.
 pub const FULL_DETAIL_AUTO: u32 = 0;
 

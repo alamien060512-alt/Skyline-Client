@@ -80,6 +80,24 @@ pub fn physical_memory() -> Option<u64> {
     (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.ullTotalPhys)
 }
 
+/// The working set of this process in bytes.
+pub fn process_memory() -> Option<u64> {
+    use windows_sys::Win32::System::{
+        ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
+        Threading::GetCurrentProcess,
+    };
+
+    let size = size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    let mut counters = PROCESS_MEMORY_COUNTERS {
+        cb: size,
+        ..Default::default()
+    };
+    // SAFETY: `counters` is writable for the `size` bytes passed, and the pseudo-handle of the
+    // current process needs no closing.
+    (unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut counters, size) } != 0)
+        .then_some(counters.WorkingSetSize as u64)
+}
+
 /// Shows the Save dialog; `Ok(None)` on cancel, `Err` with the dialog error code on failure.
 /// `filter` has the same double-NUL-terminated format as `pick_file`. A name typed without an
 /// extension is returned without one.

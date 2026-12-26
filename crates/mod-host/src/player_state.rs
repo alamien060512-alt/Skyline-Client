@@ -24,6 +24,7 @@ pub(super) struct PlayerState {
     pub observations: crate::module_observations::ModuleObservations,
     pub world: Option<crate::WorldObservation>,
     pub fps: Option<f32>,
+    pub client: crate::ClientFacts,
     pub sidebar: Option<crate::SidebarSnapshot>,
     pub chat: Vec<crate::ObservedChatMessage>,
 }
@@ -43,6 +44,7 @@ impl PlayerState {
             observations: self.observations.clone(),
             world: self.world.clone(),
             fps: self.fps,
+            client: self.client.clone(),
             sidebar: self.sidebar.clone(),
             chat: self.chat.clone(),
         }
@@ -364,6 +366,32 @@ impl cinnabar::extension::player_state::Host for State {
             return Ok(Err("player-state capability denied".into()));
         }
         Ok(Ok(self.player_state.fps))
+    }
+    fn read_memory(
+        &mut self,
+    ) -> Result<Result<Option<cinnabar::extension::player_state::ClientMemory>, String>> {
+        self.player_state.read_budget()?;
+        if !self.grants.player_state {
+            return Ok(Err("player-state capability denied".into()));
+        }
+        Ok(Ok(self.player_state.client.memory.map(|memory| {
+            cinnabar::extension::player_state::ClientMemory {
+                used: memory.used,
+                total: memory.total,
+            }
+        })))
+    }
+    fn read_biome(&mut self) -> Result<Result<Option<String>, String>> {
+        self.player_state.read_budget()?;
+        if !self.grants.player_state {
+            return Ok(Err("player-state capability denied".into()));
+        }
+        Ok(Ok(self
+            .player_state
+            .client
+            .biome
+            .as_deref()
+            .map(Into::into)))
     }
     fn read_sidebar(&mut self) -> Result<Result<Option<crate::SidebarSnapshot>, String>> {
         self.player_state.read_budget()?;

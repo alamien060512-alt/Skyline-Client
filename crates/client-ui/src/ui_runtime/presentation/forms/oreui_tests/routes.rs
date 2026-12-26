@@ -407,6 +407,7 @@ fn add_server_dialog_owns_its_fields_and_blocks_background_controls() {
         MenuAction::AddName,
         MenuAction::AddAddress,
         MenuAction::AddPort,
+        MenuAction::AddSafety,
         MenuAction::AddBack,
         MenuAction::AddSave,
         MenuAction::AddSaveConnect,

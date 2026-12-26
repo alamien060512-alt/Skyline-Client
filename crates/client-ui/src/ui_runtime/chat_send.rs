@@ -72,6 +72,18 @@ impl UiRuntime {
         self.queue_line(message, true, now_millis)
     }
 
+    /// Queues a line a mod wrote. It leaves the draft and the player's history untouched.
+    pub fn queue_mod_chat_message(
+        &mut self,
+        message: &str,
+        now_millis: u64,
+    ) -> Result<ChatSendRequest, ChatSendError> {
+        let session = self.session.session_id;
+        self.session
+            .chat_sends
+            .push_supplied(session, message, now_millis)
+    }
+
     /// Queues a line and adds it to the history. `supplied` marks words that server UI or a
     /// suggestion wrote, which stay so when the player sends them again, such as from history.
     fn queue_line(

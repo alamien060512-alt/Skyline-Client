@@ -2,7 +2,7 @@
 
 use super::super::theme::{self, BODY, CAPTION, EDGE, NEUTRAL80, TEXT, TEXT_DIMMER};
 use super::super::widgets::{self, Interaction};
-use super::{Content, button};
+use super::{Content, button, shader_options::MODIFIED as AMBER};
 use launcher::menu::settings_sections::SettingSection;
 use launcher::menu::{
     MenuAction, MenuField,
@@ -239,7 +239,7 @@ fn draw_macro_binding(content: &mut Content<'_, '_>, slot: usize) -> Result<(), 
     binding_field(
         content,
         macro_row_index(slot),
-        &title,
+        [&title, ""],
         &value,
         control.is_some(),
         capturing,
@@ -385,7 +385,8 @@ pub(super) fn binding(
             .unwrap_or_else(|| content.word("controllerLayoutScreen.unassigned"))
     } else {
         let mut value = control
-            .map(|control| content.view.settings_options.key_name(control))
+            .and(content.view.settings_options.key_chord(index))
+            .map(|chord| content.view.settings_options.chord_name(chord))
             .unwrap_or_else(|| content.word("controllerLayoutScreen.unassigned"));
         if let Some(secondary) = content.view.settings_options.secondary_key_control(
             launcher::menu::settings_options::BindingId::from_name(key)
@@ -396,14 +397,34 @@ pub(super) fn binding(
         }
         value
     };
-    binding_field(content, index, &title, &value, changed, capturing)
+    let shared: Vec<_> = content
+        .view
+        .settings_options
+        .rows_sharing_chord(index)
+        .into_iter()
+        .map(|name| content.word(name))
+        .collect();
+    let shared = if shared.is_empty() || capturing {
+        String::new()
+    } else {
+        format!("Also used by {}", shared.join(", "))
+    };
+    binding_field(
+        content,
+        index,
+        [&title, &shared],
+        &value,
+        changed,
+        capturing,
+    )
 }
 
-/// The reveal spans the wrapped label while only the button accepts a click.
+/// The reveal spans the wrapped label while only the button accepts a click. A second line, for
+/// a shared key, turns the value amber.
 fn binding_field(
     content: &mut Content<'_, '_>,
     index: usize,
-    title: &str,
+    [title, shared]: [&str; 2],
     value: &str,
     changed: bool,
     capturing: bool,
@@ -417,17 +438,33 @@ fn binding_field(
         0.0
     };
     let label_width = (right - left - field_width - reset_width - content.canvas.r(0.8)).max(1.0);
-    let bounds = content.row(title, "", label_width, Some(action), content.canvas.r(2.8))?;
+    let bounds = content.row(
+        title,
+        shared,
+        label_width,
+        Some(action),
+        content.canvas.r(2.8),
+    )?;
     let middle = (bounds[1] + bounds[3]) * 0.5;
     let label_half = content.title_height(title, label_width)? * 0.5;
-    content.canvas.text(
-        title,
-        [left, middle - label_half],
-        label_width,
-        BODY,
-        TEXT,
-        false,
-    )?;
+    let mut label_top = middle - label_half;
+    if !shared.is_empty() {
+        let height = content
+            .canvas
+            .measure_height(shared, label_width, CAPTION)?;
+        label_top -= height * 0.5;
+        content.canvas.text(
+            shared,
+            [left, label_top + 2.0 * label_half],
+            label_width,
+            CAPTION,
+            AMBER,
+            false,
+        )?;
+    }
+    content
+        .canvas
+        .text(title, [left, label_top], label_width, BODY, TEXT, false)?;
     let field = [
         right - field_width,
         middle - content.canvas.r(2.4),
@@ -458,9 +495,13 @@ fn binding_field(
     if state.focused || capturing {
         content.canvas.frame(field, EDGE, theme::OUTLINE)?;
     }
-    content
-        .canvas
-        .text_centred(value, face, BODY, TEXT, false)?;
+    content.canvas.text_centred(
+        value,
+        face,
+        BODY,
+        if shared.is_empty() { TEXT } else { AMBER },
+        false,
+    )?;
     let half = label_half.max(content.canvas.r(2.4));
     content
         .canvas

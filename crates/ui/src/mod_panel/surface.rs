@@ -24,8 +24,8 @@ use static_templates::{acyclic, authored, bound_expansion, local_reference, reso
 pub use transition::{MAX_TRANSITION_SECONDS, SurfaceTransition, TransitionEasing};
 use value::bounded;
 pub use value::{
-    ActorPoint, ItemValue, PROJECTED_VISIBLE_SUFFIX, ProjectValue, Projection, SurfaceItem,
-    SurfaceValue, WorldPoint, projected_visible_name,
+    ActorPoint, CellsValue, ItemValue, PROJECTED_VISIBLE_SUFFIX, ProjectValue, Projection,
+    SurfaceItem, SurfaceValue, WorldPoint, projected_visible_name,
 };
 
 /// Draws the item an `{"item":..}` value bound to `#item_renderer_data` names.
@@ -585,7 +585,8 @@ fn node(
                     name,
                     json_ui::rounded::RENDERER
                         | backdrop::GLASS_RENDERER
-                        | "cinnabar_vector_path"
+                        | json_ui::vector_path::RENDERER
+                        | json_ui::cells::RENDERER
                         | "gradient_renderer"
                         | ITEM_RENDERER
                         | hud_control::RENDERER
@@ -602,6 +603,11 @@ fn node(
     }
     if object.get("renderer").and_then(Value::as_str) == Some(json_ui::rounded::RENDERER) {
         shadow::validate(object)?;
+    }
+    if object.get("renderer").and_then(Value::as_str) == Some(json_ui::cells::RENDERER)
+        && json_ui::cells::palette(&object.clone().into_iter().collect()).is_none()
+    {
+        return Err("surface cell colors are invalid".into());
     }
     if let Some(mappings) = object.get("button_mappings") {
         let mappings = mappings

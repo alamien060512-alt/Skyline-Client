@@ -12,6 +12,7 @@ use crate::config::{PROFILES, Profile, Store, Value};
 use crate::module;
 use crate::modules::{Category, Kind, MODULES};
 use crate::share;
+use crate::widgets::write;
 use serde_json::{Map, Value as Json, json};
 
 /// Tabs left of the grid: favorites, everything, then the categories.
@@ -342,7 +343,7 @@ impl Menu {
     /// The whole panel as `panel.set-content` takes it.
     pub fn content(&mut self, store: &Store) -> String {
         self.shown = self.showing(store);
-        layout::panel(self, store).to_string()
+        write(&layout::panel(self, store))
     }
 
     /// What changed since the last content or patch, as `panel.update-content` takes it.
@@ -381,7 +382,7 @@ impl Menu {
         if before.order != now.order {
             patch["collection_order"] = json!({"modules": now.order});
         }
-        Some(patch.to_string())
+        Some(write(&patch))
     }
 
     /// The controls whose drawn value differs from `before`, with their indexes.

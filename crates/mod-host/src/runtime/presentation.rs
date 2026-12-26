@@ -46,6 +46,7 @@ impl State {
         self.environment.weather_override = None;
         self.environment.fullbright = false;
         self.environment.fog_suppression = Default::default();
+        self.environment.view = Default::default();
     }
 
     /// Installs trusted native actor references before calling any guest import.

@@ -66,6 +66,7 @@ fn entry(line: &str) -> Option<SavedServer> {
         address,
         favorite: false,
         last_joined_unix: 0,
+        safety: Default::default(),
     })
 }
 

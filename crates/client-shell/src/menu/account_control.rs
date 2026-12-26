@@ -457,6 +457,7 @@ mod tests {
             address: address.into(),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         };
         let targets = |menu: &mut MenuRuntime| {
             let mut control = Pinged::default();

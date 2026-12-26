@@ -20,7 +20,7 @@ mod tests;
 type Rgba = [u8; 4];
 
 /// Iris's colour for the label of a changed option.
-const MODIFIED: Rgba = [255, 201, 74, 255];
+pub(super) const MODIFIED: Rgba = [255, 201, 74, 255];
 const CELL_HEIGHT: f32 = 8.4;
 const SWITCH_HEIGHT: f32 = 5.2;
 /// A row of blank cells only spaces the rows around it.

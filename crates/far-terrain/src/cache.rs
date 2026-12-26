@@ -146,6 +146,8 @@ pub struct FarTerrainCache {
     /// IO thread.
     disk: Option<DiskCache>,
     disk_root: Option<(PathBuf, DiskBounds)>,
+    /// Where the caches are, kept after `disk_root` started the IO thread.
+    root: Option<PathBuf>,
     store: SummaryStore,
     /// Colours cached and live columns are compared in.
     palette: SurfacePalette,
@@ -199,6 +201,7 @@ impl FarTerrainCache {
         };
         Self {
             disk: None,
+            root: disk_root.clone(),
             disk_root: disk_root.map(|root| (root, bounds)),
             store: SummaryStore::new(config.memory_budget_bytes),
             palette: SurfacePalette::default(),
@@ -223,6 +226,18 @@ impl FarTerrainCache {
             compared: 0,
             mismatched: 0,
         }
+    }
+
+    /// The directory of the current world's region files, once its namespace is resolved.
+    #[must_use]
+    pub fn directory(&self) -> Option<PathBuf> {
+        let namespace = self.namespace?;
+        Some(
+            self.root
+                .as_ref()?
+                .join(namespace.server.to_string())
+                .join(namespace.directory()),
+        )
     }
 
     /// Switches to `dimension` of the level `level` on the server at `destination`.

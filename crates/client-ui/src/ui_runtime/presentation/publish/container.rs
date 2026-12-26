@@ -134,6 +134,15 @@ fn capture_tooltip(
                         .map_or_else(|| "?".to_owned(), |id| runtime.localized_item_name(&id))
                 },
             ));
+        if runtime.advanced_tooltips {
+            window_text
+                .tooltip
+                .extend(presentation::inventory_tooltip::advanced::lines(
+                    &stack,
+                    identifier.as_deref(),
+                    items.maximum_durability(&stack),
+                ));
+        }
     }
 }
 

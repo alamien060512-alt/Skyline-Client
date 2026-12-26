@@ -48,7 +48,13 @@ pub(super) fn capture(
     // Macro slots bind only desktop controls; the selected modifier applies at runtime.
     let gamepad = pending.is_some_and(|index| index >= GAMEPAD_OFFSET) && macro_slot.is_none();
     for input in messages.read() {
-        if input.state != ButtonState::Pressed {
+        let pressed = input.state == ButtonState::Pressed;
+        if let Some(code) = keyboard_usage(input.key_code)
+            && menu.capture_modifier(PhysicalControl::KeyboardUsage(code), pressed)
+        {
+            continue;
+        }
+        if !pressed || menu.preferences.settings.key_remap.is_none() {
             continue;
         }
         if input.key_code == KeyCode::Escape {
@@ -387,14 +393,15 @@ mod tests {
                 .preferences
                 .settings
                 .key_remap = Some(row as u16);
-            app.world_mut().write_message(KeyboardInput {
-                key_code,
-                logical_key: Key::Unidentified(NativeKey::Unidentified),
-                state: ButtonState::Pressed,
-                text: None,
-                repeat: false,
-                window: Entity::PLACEHOLDER,
-            });
+            // A modifier key binds by itself once it is released.
+            for state in [ButtonState::Pressed, ButtonState::Released] {
+                label_event(
+                    &mut app,
+                    key_code,
+                    Key::Unidentified(NativeKey::Unidentified),
+                    state,
+                );
+            }
             app.update();
             let menu = app.world().resource::<MenuRuntime>();
             assert_eq!(menu.preferences.settings.key_remap, None, "{key_code:?}");
@@ -511,6 +518,50 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn held_modifiers_join_the_next_key_or_button() {
+        let row = BindingId::Sneak.row(false).unwrap();
+        let mut app = label_input_app(true);
+        let unnamed = || Key::Unidentified(NativeKey::Unidentified);
+        let start = |app: &mut App| {
+            app.world_mut()
+                .resource_mut::<MenuRuntime>()
+                .activate_settings(launcher::menu::MenuAction::SettingsKey(row as u16));
+        };
+        let bound = |app: &App| {
+            let options = &app
+                .world()
+                .resource::<MenuRuntime>()
+                .preferences
+                .settings_options;
+            options.chord_name(options.key_chord(row).unwrap())
+        };
+        start(&mut app);
+        for key in [KeyCode::ControlLeft, KeyCode::ShiftLeft] {
+            label_event(&mut app, key, unnamed(), ButtonState::Pressed);
+            app.update();
+        }
+        assert!(app.world().resource::<MenuRuntime>().is_remapping_key());
+        label_event(&mut app, KeyCode::KeyR, unnamed(), ButtonState::Pressed);
+        app.update();
+        assert_eq!(bound(&app), "Ctrl + Shift + R");
+
+        start(&mut app);
+        label_event(&mut app, KeyCode::AltLeft, unnamed(), ButtonState::Pressed);
+        app.update();
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .press(MouseButton::Middle);
+        app.update();
+        let expected = format!(
+            "Alt + {}",
+            launcher::menu::settings_options::keybindings::key_name(PhysicalControl::MouseButton(
+                3
+            ))
+        );
+        assert_eq!(bound(&app), expected);
     }
 
     /// A double-click on the Menu Cancel row must not capture the button that clicks menus.

@@ -38,6 +38,7 @@ mod compiled;
 mod component_assets;
 mod exclusive;
 mod execution;
+pub mod fabric;
 mod file_output;
 pub use file_output::FileLane;
 mod load;
@@ -63,6 +64,7 @@ pub use runtime::cinnabar::extension::input::{
     BindingModifiers, Bindings as InputBindings,
 };
 pub use runtime::cinnabar::extension::server_policy::Policy as ServerPolicy;
+pub use runtime::client_facts::{ClientFacts, ClientMemory, ViewChanges};
 pub use runtime::input_bindings::InputBindingWrite;
 pub use runtime::legacy_input::{
     MovementSnapshot as GameplayMovementSnapshot, Snapshot as GameplaySnapshot,

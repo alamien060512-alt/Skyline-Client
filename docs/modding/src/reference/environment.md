@@ -53,6 +53,28 @@ flags fog-mediums {
 | `lava` |  |  |
 | `powder-snow` |  |  |
 
+<a id="type-sky-tint"></a>
+
+### `sky-tint`
+
+A colour in 0 to 1 channels, and how far the sky turns to it, 0 to 1.
+
+```wit
+record sky-tint {
+    r: f32,
+    g: f32,
+    b: f32,
+    strength: f32,
+}
+```
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `r` | `f32` |  |
+| `g` | `f32` |  |
+| `b` | `f32` |  |
+| `strength` | `f32` |  |
+
 ## Functions
 
 <a id="set-weather-override"></a>
@@ -101,3 +123,42 @@ bring the native fog back while active, and server boss fog still applies. Requi
 environment grant.
 
 Types: [`fog-mediums`](environment.md#type-fog-mediums).
+
+<a id="set-particle-density"></a>
+
+### `set-particle-density`
+
+```wit
+set-particle-density: func(scale: option<f32>) -> result<_, string>;
+```
+
+Retained local multiplier for one-shot particle bursts such as critical hits, breaking
+blocks and effects the server spawns: 0 to `MAX_PARTICLE_DENSITY`, and none restores 1.
+Continuous effects such as torches and weather keep their native rate. The earliest
+loaded mod's value applies. Requires the environment grant of a personal mod.
+
+<a id="set-sky-tint"></a>
+
+### `set-sky-tint`
+
+```wit
+set-sky-tint: func(tint: option<sky-tint>) -> result<_, string>;
+```
+
+Retained: turns the sky, its horizon and the distance fog seen in air towards a colour.
+They keep their own brightness, so nights stay dark. None restores the native sky. The
+earliest loaded mod's tint applies. Requires the environment grant of a personal mod.
+
+Types: [`sky-tint`](environment.md#type-sky-tint).
+
+<a id="set-block-outline"></a>
+
+### `set-block-outline`
+
+```wit
+set-block-outline: func(visible: bool) -> result<_, string>;
+```
+
+Retained: false hides the native outline or highlight of the targeted block, such as
+while the mod draws its own, and true restores it. It stays hidden while any loaded mod
+hides it. Requires the environment grant of a personal mod.

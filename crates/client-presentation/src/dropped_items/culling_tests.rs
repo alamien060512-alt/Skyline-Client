@@ -28,6 +28,8 @@ fn item(position: [f32; 3]) -> DroppedItemView {
         age_ticks: 0.0,
         bob_phase: 0.0,
         bob_multiplier: 1.0,
+        hover: 1.0,
+        tilt_radians: 0.0,
         render_scale: 1.0,
         yaw_radians: 0.0,
         item: CanonicalItemStack {
@@ -169,6 +171,53 @@ fn draw(
         (7, 15)
     });
     true
+}
+
+/// Without hover a drop rests on its actor's feet, and without spin its age does not turn it.
+#[test]
+fn posed_drops_rest_on_the_ground_and_stop_turning() {
+    let mods = ui::mod_presentation::Presentation {
+        item_pose: Some(ui::mod_presentation::ItemPose {
+            spin: 0.0,
+            hover: 0.0,
+            tilt: 90.0,
+        }),
+        ..Default::default()
+    };
+    let key = ModelKey::Block {
+        hashed: false,
+        id: 5,
+    };
+    for (model, middle) in [(cube(), 0.125), (sprite(), 0.45 / 32.0)] {
+        let mut cache = ModelCache::default();
+        let mut drawn = |age: f32| {
+            let mut views = [item([0.0, 64.0, 0.0])];
+            views[0].age_ticks = age;
+            views[0].yaw_radians = age * 0.05;
+            views[0].bob_phase = 1.0;
+            super::preparation::apply_item_pose(&mut views, &mods);
+            frame(&mut cache, std::slice::from_ref(&key));
+            let mut output = Vec::new();
+            let work = Work::default();
+            let prep = preparation(&views[0], None);
+            assert!(draw(
+                &mut cache,
+                prep,
+                &key,
+                model.clone(),
+                &work,
+                &mut output
+            ));
+            output[0].world_from_item
+        };
+        let rows = drawn(3.0);
+        assert_eq!(rows, drawn(40.0));
+        // Sprites stand on their local origin, cubes are centred on theirs.
+        let local = if middle < 0.1 { 0.5 } else { 0.0 };
+        let height = rows[1][1] * local + rows[1][3];
+        let ground = 64.0 - protocol::ITEM_ACTOR_NETWORK_OFFSET;
+        assert!((height - ground - middle).abs() < 1e-4, "{height}");
+    }
 }
 
 /// A model past the reach its holder's cull box assumed is drawn even when the holder is culled.

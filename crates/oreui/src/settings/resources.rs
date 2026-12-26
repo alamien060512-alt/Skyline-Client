@@ -10,6 +10,7 @@ use launcher::global_resources::{Action, Snapshot};
 use launcher::menu::{MenuAction, MenuView};
 use ui_engine::engine::screen::PaintError;
 
+mod online;
 #[cfg(test)]
 mod tests;
 
@@ -98,6 +99,8 @@ fn draw_sections(
             pack_cards(content, snapshot, motion, Group::Available)
         },
     )?;
+    content.y += content.canvas.r(1.2);
+    online::draw(content, snapshot)?;
     content.y += content.canvas.r(2.4);
     Ok(())
 }

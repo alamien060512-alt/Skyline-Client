@@ -24,6 +24,8 @@ pub struct SavedServer {
     pub favorite: bool,
     #[serde(default)]
     pub last_joined_unix: u64,
+    #[serde(default)]
+    pub safety: super::safety::SafetyProfile,
 }
 
 /// One local world for the play screen's worlds tab, supplied by the local
@@ -477,6 +479,7 @@ pub struct MenuView {
     /// Transient text filtering settings across categories.
     pub settings_query: String,
     pub storage_query: String,
+    pub pack_query: String,
     /// Command box drafts, including invalid edits that have not been saved.
     pub macro_commands: Option<[String; super::settings_options::COMMAND_MACRO_COUNT]>,
     pub message: Option<String>,
@@ -539,6 +542,7 @@ pub struct MenuView {
     pub player_skin_model: crate::dressing_room::SkinModel,
     pub global_resources: std::sync::Arc<crate::global_resources::Snapshot>,
     pub mods: std::sync::Arc<crate::mods::Snapshot>,
+    pub schematics: std::sync::Arc<crate::schematics::Snapshot>,
     /// The Shader Pack Settings screen in the Shaders tab, while open.
     pub shader_options: Option<std::sync::Arc<crate::shader_options::View>>,
     pub minecraft_import: std::sync::Arc<crate::minecraft_import::Snapshot>,
@@ -549,6 +553,8 @@ pub struct MenuView {
     pub can_reconnect: bool,
     /// The saved server the add screen is editing.
     pub editing: Option<usize>,
+    /// The profile drafted on the add screen.
+    pub safety: super::safety::SafetyProfile,
     pub local_worlds: MenuList<LocalWorldCard>,
     /// The local-world create, edit and template screens and their modals.
     pub local: crate::local_worlds::WorldsView,
@@ -771,6 +777,7 @@ impl MenuView {
             friend_query: String::new(),
             settings_query: String::new(),
             storage_query: String::new(),
+            pack_query: String::new(),
             field: None,
             caret: MenuCaret {
                 shown: true,
@@ -822,12 +829,14 @@ impl MenuView {
             player_skin: None,
             player_skin_model: Default::default(),
             global_resources: Default::default(),
+            schematics: Default::default(),
             mods: Default::default(),
             shader_options: None,
             minecraft_import: Default::default(),
             replays: Default::default(),
             disconnect_message: None,
             can_reconnect: false,
+            safety: Default::default(),
             editing: None,
             local_worlds: MenuList::default(),
             local: Default::default(),

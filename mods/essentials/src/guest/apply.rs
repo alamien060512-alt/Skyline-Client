@@ -66,6 +66,42 @@ impl App {
                 .collect();
             let _ = presentation::set_actor_tints(&tints);
         }
+        if wanted.particles != applied.particles {
+            let _ = environment::set_particle_density(wanted.particles);
+        }
+        if wanted.hide_outline != applied.hide_outline {
+            let _ = environment::set_block_outline(!wanted.hide_outline);
+        }
+        if wanted.sky != applied.sky {
+            let tint =
+                wanted
+                    .sky
+                    .map(|[r, g, b, strength]| environment::SkyTint { r, g, b, strength });
+            let _ = environment::set_sky_tint(tint);
+        }
+        if wanted.paperdoll != applied.paperdoll {
+            let _ = presentation::set_paper_doll(wanted.paperdoll);
+        }
+        if wanted.tab_list != applied.tab_list {
+            let style = wanted.tab_list.map(|list| presentation::PlayerListStyle {
+                max_rows: list.rows,
+                row_height: list.height,
+                background_opacity: list.back,
+                row_opacity: list.row,
+                heads: list.heads,
+            });
+            let _ = presentation::set_player_list_style(style);
+        }
+        if wanted.item_pose != applied.item_pose {
+            let pose = wanted
+                .item_pose
+                .map(|(spin, hover, flat)| presentation::ItemPose {
+                    spin,
+                    hover: f32::from(hover),
+                    tilt: if flat { 90.0 } else { 0.0 },
+                });
+            let _ = presentation::set_item_pose(pose);
+        }
         if wanted.nametags != applied.nametags {
             set_nametags(wanted.nametags);
         }
@@ -103,6 +139,7 @@ impl App {
                 swing_speed: Some(profile.number(module!("hand", "swing"))),
             }));
         }
+        self.blur();
         self.draw_world();
     }
 }

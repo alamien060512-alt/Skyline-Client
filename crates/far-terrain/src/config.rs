@@ -6,6 +6,21 @@ pub const DEFAULT_MEMORY_BUDGET_BYTES: usize = 32 << 20;
 /// The farthest horizon far terrain is drawn to, in chunks.
 pub const MAX_HORIZON_CHUNKS: u32 = 255;
 
+/// The farthest distant terrain is drawn to, in chunks.
+pub const MAX_DISTANT_CHUNKS: u32 = 4096;
+
+/// A distant tile splits into four finer ones while closer than this many of its own widths.
+pub const DISTANT_SPLIT_WIDTHS: f32 = 2.0;
+
+/// Stored distant tiles kept in memory between saves, 32 KiB each.
+pub const MAX_DISTANT_TILES: usize = 512;
+
+/// How often distant terrain looks for region files written since.
+pub const DISTANT_SCAN_INTERVAL: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Region files read into distant terrain before its tiles are published again.
+pub const DISTANT_REGIONS_PER_ROUND: usize = 64;
+
 /// Average size of one compressed column summary.
 pub const AVERAGE_SUMMARY_BYTES: u64 = 512;
 

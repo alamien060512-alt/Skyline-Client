@@ -28,6 +28,13 @@ const _: () = assert!(
             == ui::mod_presentation::MAX_ITEM_TOOLTIP_LINES
         && mod_api::presentation::MAX_TOOLTIP_LINE_BYTES
             == ui::mod_presentation::MAX_TOOLTIP_LINE_BYTES
+        && mod_api::presentation::MAX_ITEM_SPIN == ui::mod_presentation::MAX_ITEM_SPIN
+        && mod_api::presentation::MAX_PLAYER_LIST_ROWS
+            == ui::mod_presentation::MAX_PLAYER_LIST_ROWS
+        && mod_api::presentation::MIN_PLAYER_LIST_ROW_HEIGHT
+            == ui::mod_presentation::MIN_PLAYER_LIST_ROW_HEIGHT
+        && mod_api::presentation::MAX_PLAYER_LIST_ROW_HEIGHT
+            == ui::mod_presentation::MAX_PLAYER_LIST_ROW_HEIGHT
         && mod_api::presentation::MAX_ITEM_SCALES == MAX_ITEM_SCALES
         && mod_api::presentation::MIN_ITEM_SCALE == ui::mod_presentation::MIN_ITEM_SCALE
         && mod_api::presentation::MAX_ITEM_SCALE == ui::mod_presentation::MAX_ITEM_SCALE
@@ -403,6 +410,54 @@ impl wit::Host for State {
             }
             Err(error) => Ok(Err(error)),
         }
+    }
+
+    fn set_item_pose(&mut self, pose: Option<wit::ItemPose>) -> Result<Result<(), String>> {
+        if let Err(error) = admit(self, false)? {
+            return Ok(Err(error));
+        }
+        let pose = pose.map(|pose| ui::mod_presentation::ItemPose {
+            spin: pose.spin,
+            hover: pose.hover,
+            tilt: pose.tilt,
+        });
+        if let Err(error) = pose.map_or(Ok(()), ui::mod_presentation::validate_item_pose) {
+            return Ok(Err(error));
+        }
+        self.presentation
+            .replace(|output| &mut output.item_pose, pose);
+        Ok(Ok(()))
+    }
+
+    fn set_paper_doll(&mut self, shown: Option<bool>) -> Result<Result<(), String>> {
+        if let Err(error) = admit(self, false)? {
+            return Ok(Err(error));
+        }
+        self.presentation
+            .replace(|output| &mut output.paper_doll, shown);
+        Ok(Ok(()))
+    }
+
+    fn set_player_list_style(
+        &mut self,
+        style: Option<wit::PlayerListStyle>,
+    ) -> Result<Result<(), String>> {
+        if let Err(error) = admit(self, false)? {
+            return Ok(Err(error));
+        }
+        let style = style.map(|style| ui::mod_presentation::PlayerListStyle {
+            max_rows: style.max_rows,
+            row_height: style.row_height,
+            background_opacity: style.background_opacity,
+            row_opacity: style.row_opacity,
+            heads: style.heads,
+        });
+        if let Err(error) = style.map_or(Ok(()), ui::mod_presentation::validate_player_list_style) {
+            return Ok(Err(error));
+        }
+        self.presentation
+            .replace(|output| &mut output.player_list, style);
+        Ok(Ok(()))
     }
 
     /// Stages the GUI scale until the next completed frame callback.

@@ -23,6 +23,7 @@ pub(super) fn servers_view() -> MenuView {
             address: format!("{name}.test:19132"),
             favorite: false,
             last_joined_unix: 0,
+            safety: Default::default(),
         })
         .collect();
     view.feeds.details.insert(

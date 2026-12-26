@@ -5,8 +5,9 @@ use {
     crate::menu::MenuRuntime,
     launcher::menu::{
         MenuAction, MenuField,
-        settings_options::{SettingId, macro_row},
+        settings_options::{SettingId, chords, macro_row},
     },
+    semantic_input::{InputChord, ModifierChord},
 };
 
 impl MenuRuntime {
@@ -202,7 +203,10 @@ impl MenuRuntime {
                 self.preferences.settings_dirty = true;
                 self.preferences.settings_apply = true;
             }
-            MenuAction::SettingsKey(index) => self.preferences.settings.key_remap = Some(index),
+            MenuAction::SettingsKey(index) => {
+                self.preferences.settings.key_remap = Some(index);
+                self.preferences.settings_input.capture_held.clear();
+            }
             MenuAction::SettingsMacroCommand(slot) => {
                 self.focus_field(MenuField::MacroCommand(slot));
             }
@@ -227,11 +231,64 @@ impl MenuRuntime {
         }
     }
 
+    /// Follows a modifier key while a row that takes combinations is captured; `false` when the
+    /// key should bind at once. One released before any other key binds by itself.
+    pub(in crate::menu) fn capture_modifier(
+        &mut self,
+        control: semantic_input::PhysicalControl,
+        pressed: bool,
+    ) -> bool {
+        let takes = self.preferences.settings.key_remap.is_some_and(|index| {
+            let index = usize::from(index);
+            macro_row(index).is_none()
+                && self.preferences.settings_options.row_takes_modifiers(index)
+        });
+        if !takes || chords::modifier_of(control).is_none() {
+            return false;
+        }
+        let held = &mut self.preferences.settings_input.capture_held;
+        if pressed {
+            if !held.contains(&control) {
+                held.push(control);
+            }
+        } else if held.last() == Some(&control) {
+            self.capture_key(control);
+        } else {
+            held.retain(|key| *key != control);
+        }
+        true
+    }
+
+    /// The modifiers held for `control`; none for a row or key that takes none.
+    fn take_captured_modifiers(
+        &mut self,
+        index: usize,
+        control: semantic_input::PhysicalControl,
+    ) -> ModifierChord {
+        let held = std::mem::take(&mut self.preferences.settings_input.capture_held);
+        if macro_row(index).is_some()
+            || !self.preferences.settings_options.row_takes_modifiers(index)
+            || chords::modifier_of(control).is_some()
+        {
+            return ModifierChord::default();
+        }
+        held.into_iter().filter_map(chords::modifier_of).fold(
+            ModifierChord::default(),
+            |sum, key| ModifierChord {
+                shift: sum.shift || key.shift,
+                control: sum.control || key.control,
+                alt: sum.alt || key.alt,
+                super_key: sum.super_key || key.super_key,
+            },
+        )
+    }
+
     /// Captures a desktop key or pointer button for the pending remap operation.
     pub(in crate::menu) fn capture_key(&mut self, control: semantic_input::PhysicalControl) {
         let Some(index) = self.preferences.settings.key_remap.take() else {
             return;
         };
+        let modifiers = self.take_captured_modifiers(usize::from(index), control);
         let settings = Arc::make_mut(&mut self.preferences.settings_options);
         if let Some(slot) = macro_row(usize::from(index)) {
             if settings.remap_macro(slot, control) {
@@ -240,7 +297,7 @@ impl MenuRuntime {
             } else {
                 self.message = Some("That control cannot be assigned to this action.".to_owned());
             }
-        } else if settings.remap(usize::from(index), control) {
+        } else if settings.remap_chord(usize::from(index), InputChord { control, modifiers }) {
             self.preferences.settings_dirty = true;
             self.preferences.settings_apply = true;
         } else {

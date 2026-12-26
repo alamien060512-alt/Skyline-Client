@@ -208,9 +208,12 @@ impl UiPresentationRuntime {
         self.loading_stage
     }
     /// Advances paper-doll presentation from the app's synchronous movement observation.
-    /// Whether the doll's visibility changed; only it reaches a frame.
+    /// A mod may keep the doll drawn or hidden. Whether its visibility changed; only it reaches a frame.
     pub fn observe_paper_doll(&mut self, now: u64, state: Option<paper_doll::State>) -> bool {
-        let visible = self.preview.paper_doll.update(now, state);
+        let playing = state.is_some();
+        let native = self.preview.paper_doll.update(now, state);
+        let kept = self.screens.mod_ui.mod_presentation().paper_doll;
+        let visible = playing && kept.unwrap_or(native);
         std::mem::replace(&mut self.hud.hud_frame.paper_doll_visible, visible) != visible
     }
 

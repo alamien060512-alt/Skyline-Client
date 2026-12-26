@@ -30,6 +30,7 @@ fn view() -> MenuView {
         address: "home.test:19132".into(),
         favorite: false,
         last_joined_unix: 0,
+        safety: Default::default(),
     }]
     .into();
     view
@@ -58,6 +59,7 @@ fn pins_move_rows_within_their_section_and_keep_separate_hit_targets() {
         address: "pinned.test".into(),
         favorite: true,
         last_joined_unix: 0,
+        safety: Default::default(),
     });
     let mut card = view.featured[0].clone();
     card.address = "another.test".into();

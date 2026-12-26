@@ -8,6 +8,7 @@ use protocol::NetworkItemStack;
 use super::UiRuntime;
 use super::hud_layout::TooltipLine;
 
+pub(super) mod advanced;
 mod contents;
 mod equipment;
 mod fireworks;

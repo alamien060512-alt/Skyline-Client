@@ -5,7 +5,7 @@ use schematics::LayerFilter;
 /// What a chat line starts with to reach this client instead of the server.
 const PREFIX: &str = ".schem";
 
-pub(super) const HELP: [&str; 10] = [
+pub(super) const HELP: [&str; 12] = [
     ".schem list: schematics you can load",
     ".schem load <name>: place one at your feet",
     ".schem move <x> <y> <z> | here: move it",
@@ -14,6 +14,8 @@ pub(super) const HELP: [&str; 10] = [
     ".schem hide | show | unload",
     ".schem status: how the blocks near you compare",
     ".schem materials: the items it takes",
+    ".schem pin | unpin: keep that list and what you carry on screen",
+    ".schem easy on | off: hold the wanted block when you place one",
     ".schem pos1 | pos2 [<x> <y> <z>]: pick the corners of an area",
     ".schem save <name>: save the area as a .litematic",
 ];
@@ -31,6 +33,8 @@ pub(super) enum Command {
     Unload,
     Status,
     Materials,
+    Pin(bool),
+    EasyPlace(bool),
     Corner(usize, Option<[i32; 3]>),
     Save(String),
 }
@@ -60,6 +64,13 @@ pub(super) fn parse(arguments: &str) -> Option<Command> {
         "unload" => Command::Unload,
         "status" => Command::Status,
         "materials" => Command::Materials,
+        "pin" => Command::Pin(true),
+        "unpin" => Command::Pin(false),
+        "easy" => Command::EasyPlace(match rest {
+            "on" => true,
+            "off" => false,
+            _ => return None,
+        }),
         "pos1" | "pos2" => Command::Corner(
             usize::from(name == "pos2"),
             if rest.is_empty() {
@@ -121,6 +132,8 @@ mod tests {
             ("layer all", Command::Layer(LayerFilter::All)),
             ("layer range 9 4", Command::Layer(LayerFilter::Range(4, 9))),
             ("hide", Command::Show(false)),
+            ("pin", Command::Pin(true)),
+            ("easy off", Command::EasyPlace(false)),
             ("pos1", Command::Corner(0, None)),
             ("pos2 1 2 3", Command::Corner(1, Some([1, 2, 3]))),
             ("save base", Command::Save("base".into())),
@@ -134,6 +147,7 @@ mod tests {
             "layer",
             "layer single",
             "pos1 1",
+            "easy",
             "x",
         ] {
             assert_eq!(parse(text), None, "{text}");

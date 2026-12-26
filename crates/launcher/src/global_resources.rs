@@ -18,6 +18,32 @@ pub enum Action {
     ToggleActive,
     Import,
     Apply,
+    ToggleOnline,
+    /// Focuses the online search field.
+    EditOnlineQuery,
+    /// Searches for the typed words, or downloads the pack at a pasted link.
+    SearchOnline,
+    Download(usize),
+}
+
+/// A resource pack found online.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Found {
+    /// The catalogue's id of the pack.
+    pub project: String,
+    pub title: String,
+    pub author: String,
+    pub summary: String,
+    pub downloads: u64,
+}
+
+/// The online pack list, filled only after the player opens it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Online {
+    pub expanded: bool,
+    pub busy: bool,
+    pub found: Vec<Found>,
+    pub message: String,
 }
 
 /// Immutable view of the staged selection and worker status.
@@ -39,6 +65,7 @@ pub struct Snapshot {
     pub active_expanded: bool,
     pub busy: bool,
     pub message: String,
+    pub online: Online,
 }
 
 impl Snapshot {
@@ -72,6 +99,7 @@ impl Default for Snapshot {
             active_expanded: true,
             busy: false,
             message: String::new(),
+            online: Online::default(),
         }
     }
 }
