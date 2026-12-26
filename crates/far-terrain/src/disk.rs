@@ -707,7 +707,7 @@ impl FileIndex {
     }
 }
 
-fn read_region(path: &Path) -> Option<Vec<(u16, Versioned)>> {
+pub(crate) fn read_region(path: &Path) -> Option<Vec<(u16, Versioned)>> {
     use std::io::Read;
     let file = fs::File::open(path).ok()?;
     if file.metadata().ok()?.len() > crate::region::MAX_REGION_BYTES as u64 {
@@ -743,7 +743,7 @@ fn remove_cached_file(path: &Path) -> bool {
 }
 
 /// Writes through a sibling temporary file so readers never see a partial region.
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }

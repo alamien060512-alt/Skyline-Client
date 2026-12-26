@@ -9,6 +9,7 @@ mod colours;
 mod disk;
 mod extract;
 mod handoff;
+mod horizon;
 mod identity;
 mod publication;
 mod quad;
@@ -27,6 +28,7 @@ mod tiles;
 pub use budget::SummaryBudget;
 pub use cache::{FarTerrainCache, RetiringSession};
 pub use disk::{DiskBounds, DiskCache, DiskEvent, ResolutionIntent};
+pub use horizon::{DistantTerrain, DistantView};
 pub use identity::{NamespaceKey, ServerKey, WorldKey};
 pub use publication::{TerrainPublication, TerrainTarget};
 pub use quad::{

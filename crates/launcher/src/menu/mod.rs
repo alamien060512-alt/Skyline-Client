@@ -263,6 +263,8 @@ pub enum MenuAction {
     /// Show a Realm's details on the Realms tab.
     SelectRealm(usize),
     GlobalResources(crate::global_resources::Action),
+    /// A press on the Settings Schematics tab.
+    Schematics(crate::schematics::Action),
     /// A press on the Settings Mods tab.
     Mods(crate::mods::Action),
     DressingRoom(crate::dressing_room::Action),

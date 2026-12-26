@@ -124,6 +124,7 @@ impl MenuRuntime {
             join_request: self.join_request_view(),
             global_resources: self.content.global_resources.clone(),
             mods: self.content.mods.clone(),
+            schematics: self.content.schematics.clone(),
             shader_options: self.shader_options_view(),
             minecraft_import: self.content.minecraft_import.clone(),
             replays: self.content.replays.library.clone(),

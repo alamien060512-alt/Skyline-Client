@@ -64,3 +64,38 @@ fn only_schematic_commands_are_taken_from_chat() {
     assert!(tools.take_command(".schem list"));
     assert_eq!(tools.commands, ["list"]);
 }
+
+/// Presses on the Schematics tab load by the shown list and report on the tab.
+#[test]
+fn the_tab_loads_a_listed_file_and_counts_what_is_carried() {
+    use launcher::schematics::Action;
+    let root = tempfile::tempdir().unwrap();
+    let mut tools = SchematicTools::new(root.path().join("schematics"));
+    run(&mut tools, ".schem pos1 0 63 0");
+    run(&mut tools, ".schem pos2 2 63 0");
+    run(&mut tools, ".schem save floor");
+    wait(&mut tools);
+    let shown = |tools: &SchematicTools| {
+        let carried = [("minecraft:stone".to_owned(), 2)].into();
+        menu::snapshot(tools, &carried, Default::default())
+    };
+    let before = shown(&tools);
+    let index = before
+        .files
+        .iter()
+        .position(|name| name == "floor.litematic")
+        .unwrap();
+    assert!(menu::command(Action::Load(before.files.len()), &before).is_none());
+    let load = menu::command(Action::Load(index), &before).unwrap();
+    let answer = tools.apply(load, FEET, &mut |_, _| None);
+    tools.panel.report(&answer);
+    assert!(shown(&tools).busy);
+    assert_eq!(shown(&tools).message, "Loading floor.litematic");
+    wait(&mut tools);
+    let placed = shown(&tools).placed.unwrap();
+    assert_eq!((placed.origin, placed.degrees), (FEET, 0));
+    assert_eq!(
+        (placed.materials[0].carried, placed.materials[0].needed),
+        (2, 3)
+    );
+}

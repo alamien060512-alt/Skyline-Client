@@ -13,6 +13,7 @@ pub(super) mod picker;
 mod presets;
 mod renderer;
 mod resources;
+mod schematics;
 mod search;
 mod sections;
 mod services;

@@ -93,6 +93,39 @@ pub(super) const SEARCH_STATES: &[State] = &[
         },
     },
     State {
+        name: "settings-schematics",
+        size: SIZE,
+        gui_scale: GUI_SCALE,
+        fixture: || {
+            let mut view = settings(SettingSection::Schematics.definition().name);
+            let material = |name: &str, carried, needed| launcher::schematics::Material {
+                name: name.to_owned(),
+                carried,
+                needed,
+            };
+            view.schematics = Arc::new(launcher::schematics::Snapshot {
+                in_world: true,
+                directory: "schematics".to_owned(),
+                files: vec!["cottage.litematic".to_owned(), "bridge.schem".to_owned()],
+                placed: Some(launcher::schematics::Placed {
+                    name: "Cottage".to_owned(),
+                    origin: [120, 64, -32],
+                    degrees: 90,
+                    visible: true,
+                    materials: vec![
+                        material("Smooth Bricks", 64, 512),
+                        material("Pale Planks", 180, 180),
+                        material("Clear Pane", 0, 24),
+                    ],
+                }),
+                pinned: true,
+                easy_place_allowed: true,
+                ..Default::default()
+            });
+            Fixture::Menu(Box::new(view))
+        },
+    },
+    State {
         name: "settings-framerate",
         size: SIZE,
         gui_scale: GUI_SCALE,

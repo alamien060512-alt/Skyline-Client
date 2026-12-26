@@ -73,6 +73,16 @@ impl MenuRuntime {
         }
     }
 
+    /// Whether this settings tab is on screen.
+    pub fn shows_section(
+        &self,
+        section: launcher::menu::settings_sections::SettingSection,
+    ) -> bool {
+        self.is_visible()
+            && self.scene() == Some(MenuScreen::Settings)
+            && self.settings_section() == Some(section)
+    }
+
     /// Invokes the enabled Apply action before leaving Global Resources.
     pub(super) fn apply_global_resources_on_leave(&mut self) {
         if self.scene() == Some(MenuScreen::Settings)

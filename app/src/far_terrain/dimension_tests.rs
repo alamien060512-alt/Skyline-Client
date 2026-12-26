@@ -279,3 +279,71 @@ fn leaving_from_the_nether_retires_no_summaries() {
             assert!(far.retiring.is_empty());
         });
 }
+
+/// Columns visited long ago are drawn past the far horizon once the setting asks for them, and
+/// go with the world.
+#[test]
+fn the_distant_horizon_draws_explored_terrain_and_ends_with_the_world() {
+    const REACH: u32 = far_terrain::config::MAX_DISTANT_CHUNKS;
+    let root = tempfile::tempdir().unwrap();
+    let mut app = far_terrain_app(64);
+    app.insert_resource(FarTerrain::new(Some(root.path().to_owned())));
+    app.update();
+    admit_probes(&mut app, OVERWORLD_DIMENSION_ID, &flat(96));
+    test_time::eventually("the world is recognised", || {
+        app.update();
+        namespace(&app).is_some()
+    });
+    let directory = app
+        .world()
+        .resource::<FarTerrain>()
+        .cache
+        .directory()
+        .unwrap();
+    for x in 80..84 {
+        for z in 0..4 {
+            let columns: Vec<_> = (0..(far_terrain::REGION_SIDE * far_terrain::REGION_SIDE) as u16)
+                .map(|index| {
+                    let summary = flat(96);
+                    (
+                        index,
+                        far_terrain::Versioned {
+                            version: 1,
+                            summary,
+                        },
+                    )
+                })
+                .collect();
+            let region = far_terrain::RegionPos { x, z };
+            std::fs::write(
+                directory.join(region.file_name()),
+                far_terrain::encode_region(&columns),
+            )
+            .unwrap();
+        }
+    }
+    let distant = |app: &App| {
+        let tiles = &app.world().resource::<FarTerrainScene>().tiles;
+        tiles
+            .iter()
+            .filter(|tile| tile.key.level >= far_terrain::config::LEVEL_COUNT)
+            .count()
+    };
+    assert_eq!(distant(&app), 0, "off by default");
+    let mut settings = app.world_mut().resource_mut::<RuntimeSettings>();
+    let mut user = settings.user_settings_update().1.clone();
+    user.video.distant_horizon_chunks = REACH;
+    settings.replace_user_settings(user);
+    test_time::eventually("explored terrain is drawn", || {
+        app.update();
+        distant(&app) > 0
+    });
+    assert_eq!(
+        app.world().resource::<FarTerrain>().horizon_blocks(),
+        Some((REACH * 16) as f32)
+    );
+
+    change_dimension(&mut app, 1, END_DIMENSION_ID);
+    app.update();
+    assert_eq!(distant(&app), 0);
+}

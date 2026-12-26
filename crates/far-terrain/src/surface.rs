@@ -257,6 +257,12 @@ impl SurfacePalette {
         Self(Source::Fixed(Arc::new(colours.into_iter().collect())))
     }
 
+    /// The colour of a distant cell's look.
+    pub(crate) fn distant(&self, material: MaterialId, biome: u16) -> [u8; 3] {
+        self.look(material, biome)
+            .map_or(UNKNOWN_SURFACE_RGB, |look| look.rgb.map(byte))
+    }
+
     /// A material's top in a biome; `None` for one the pack does not know.
     fn look(&self, material: MaterialId, biome: u16) -> Option<Look> {
         match &self.0 {

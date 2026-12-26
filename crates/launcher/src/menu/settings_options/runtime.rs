@@ -83,6 +83,10 @@ impl SettingsOptions {
             render_api::far_terrain::FarTerrainMode::from_index(self.value(SettingId::FarTerrain));
         settings.video.full_detail_distance_chunks =
             self.value(SettingId::FullDetailDistance) as u32;
+        settings.video.distant_horizon_chunks = render_api::far_terrain::DISTANT_HORIZON_CHUNKS
+            .get(self.value(SettingId::DistantHorizon) as usize)
+            .copied()
+            .unwrap_or_default();
         settings.video.chunk_occlusion_culling = self.value(SettingId::ChunkOcclusionCulling) != 0;
         settings.video.entity_distance =
             render_api::EntityDistance::from_percent(self.value(SettingId::EntityDistance));

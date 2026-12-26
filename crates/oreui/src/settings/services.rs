@@ -25,6 +25,7 @@ pub(super) fn draw(
         SettingSection::Account => account(content)?,
         SettingSection::GlobalTexturePack => resources(content)?,
         SettingSection::Mods => super::mods::draw(content)?,
+        SettingSection::Schematics => super::schematics::draw(content)?,
         SettingSection::StorageManagement => storage(content)?,
         SettingSection::Touch => touch(content)?,
         _ => return Ok(false),

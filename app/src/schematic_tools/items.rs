@@ -66,7 +66,7 @@ pub(super) fn pinned(
         let have = carried.get(&material.block).copied().unwrap_or(0);
         format!(
             "{} {have} / {}",
-            material.block.trim_start_matches("minecraft:"),
+            display_name(&material.block),
             material.count
         )
     }));
@@ -77,6 +77,19 @@ pub(super) fn pinned(
         left: Vec::new(),
         right,
     }
+}
+
+/// A Java block id as words, such as `Oak Planks`.
+pub(super) fn display_name(block: &str) -> String {
+    let words = block.trim_start_matches("minecraft:").split('_');
+    words
+        .filter_map(|word| {
+            let mut letters = word.chars();
+            let first = letters.next()?;
+            Some(first.to_uppercase().chain(letters).collect::<String>())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The hotbar slot to hold for `wanted`: `None` when the held one already places it or none does.
@@ -121,7 +134,7 @@ mod tests {
         assert_eq!(lines.len(), PINNED_ROWS + 2);
         assert_eq!(
             lines[..3],
-            ["Materials: House", "block_0 0 / 10", "block_1 4 / 10"]
+            ["Materials: House", "Block 0 0 / 10", "Block 1 4 / 10"]
         );
         assert_eq!(lines.last().unwrap(), "and 3 more");
     }

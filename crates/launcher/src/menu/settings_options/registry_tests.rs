@@ -120,11 +120,12 @@ fn far_terrain_distance_controls_are_adjacent() {
         .position(|id| *id == SettingId::RenderDistance)
         .unwrap();
     assert_eq!(
-        &rows[at..at + 3],
+        &rows[at..at + 4],
         &[
             SettingId::RenderDistance,
             SettingId::FarTerrain,
-            SettingId::FullDetailDistance
+            SettingId::FullDetailDistance,
+            SettingId::DistantHorizon
         ]
     );
 }

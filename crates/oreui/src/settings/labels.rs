@@ -72,6 +72,8 @@ impl Content<'_, '_> {
             "Draw simplified terrain received from this world. Off by default. Auto enables it above this device's full-detail distance.".to_owned()
         } else if id == SettingId::FullDetailDistance {
             "Chunks around you drawn with every block while Far Terrain is enabled. Auto chooses for this device.".to_owned()
+        } else if id == SettingId::DistantHorizon {
+            "Draw places you have already explored past Far Terrain, down to one height per few chunks. Needs Far Terrain.".to_owned()
         } else if id == SettingId::RenderResolution {
             launcher::menu::settings_options::render_resolution::DESCRIPTION.to_owned()
         } else if id == SettingId::GraphicsApi {
