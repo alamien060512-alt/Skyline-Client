@@ -4,15 +4,10 @@ name: CI
 # change. preflight's `devtool ci-plan` limits tests to changed crates and their dependents, and the
 # Windows and macOS jobs to changes in crates declaring that platform. Lints cover the whole
 # workspace, and test builds the affected packages (`test_packages.py`), so the cache leaves only
-# those crates to compile. Scheduled and manual runs are full: every test, clippy and Go check on
-# all three OSes. Each push to main runs the full checks on Linux only, so a regression names the
-# merge that caused it. `ci-ok` passes when every job succeeded or was intentionally skipped.
+# those crates to compile. Manual runs are full: every test, clippy and Go check on
+# all three OSes. `ci-ok` passes when every job succeeded or was intentionally skipped.
 on:
   pull_request:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "41 */6 * * *"
   workflow_dispatch:
 
 concurrency:

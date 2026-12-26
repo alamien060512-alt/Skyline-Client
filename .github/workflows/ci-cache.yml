@@ -1,15 +1,9 @@
 name: CI cache
 
-# Saves main's Linux Rust and Go caches, the base every pull request restores from. ci.yml tests
-# every push to main, so this only builds what the caches keep. Windows and macOS caches come from ci.yml's full runs on main; this dispatches one when their inputs have
-# changed since the last. Runs at most hourly, and only while a commit's caches are unsaved or expired.
+# Saves main's Linux Rust and Go caches, the base every pull request restores from. This
+# only builds what the caches keep. Windows and macOS caches come from ci.yml's full runs on main;
+# this dispatches one when their inputs have changed since the last. Runs on demand.
 on:
-  # Every merge refreshes the caches; pushes during a run share the next one. GitHub starts few of
-  # the scheduled runs, so those only retry.
-  push:
-    branches: [main]
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 # Queue rather than cancel: a cancelled run saves nothing.

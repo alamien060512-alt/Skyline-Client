@@ -48,12 +48,11 @@ The prep kit at `<resources>/prep-kit/` holds `bin/assetc` and each file
 list; an asset-compiler test fails when it is stale, and `check-payload.sh` plans a first run with
 the shipped compiler against the shipped kit.
 
-`.github/workflows/dev-build.yml` publishes a Linux client with the developer-control endpoint each
-day under the `dev-builds` prerelease, for tools and test suites that drive it. Files are named by
+`.github/workflows/dev-build.yml` publishes a Linux client with the developer-control endpoint on
+demand under the `dev-builds` prerelease, for tools and test suites that drive it. Files are named by
 commit and the 20 newest stay. `packaging/linux/build-dev.sh` builds the same archive.
 
-CI: `.github/workflows/package.yml`. The daily schedule and manual `nightly` runs replace
-its rolling prerelease from the default branch. To publish a tagged Beta release as the latest
+CI: `.github/workflows/package.yml`. Manual `nightly` runs replace its rolling prerelease from the default branch. To publish a tagged Beta release as the latest
 GitHub release, run **Package** in GitHub Actions and choose
 `current`, `patch`, `minor`, `major`, or `custom`. The **branch** input accepts any existing branch;
 leave it blank to use the branch selected in Actions' **Use workflow from** menu. A version bump

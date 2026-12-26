@@ -1,11 +1,9 @@
 name: Package
 
-# A daily schedule or a manual `nightly` run refreshes the default branch's nightly prerelease;
+# A manual `nightly` run refreshes the default branch's nightly prerelease;
 # other manual runs and v* tags publish tagged Beta releases as latest. Android requires its release
 # keystore; desktop signing is optional. Without CINNABAR_UPDATE_SIGNING_KEY the channel's update manifest is left unchanged.
 on:
-  schedule:
-    - cron: "30 3 * * *"
   push:
     tags:
       - "v*"

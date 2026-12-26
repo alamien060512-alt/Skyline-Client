@@ -205,10 +205,14 @@ class WorkflowTests(unittest.TestCase):
                       for match in re.finditer(r"^      - name: (.+)\n(?:(?!      - ).*\n?)*", text, re.M)
                       for lane in lanes}
 
-    def test_every_merge_refreshes_the_caches(self):
-        """GitHub drops most scheduled runs, which left pull requests rebuilding the whole workspace."""
-        text = (GITHUB / "workflows/ci-cache.yml").read_text()
-        self.assertRegex(text.split("\non:\n", 1)[1].split("\n\n", 1)[0], r"(?m)^  push:\n    branches: \[main\]$")
+    def test_only_the_build_starts_by_itself(self):
+        """This private fork pays for Actions minutes; upstream merges must not restore its schedules."""
+        for path in sorted((GITHUB / "workflows").glob("*.yml")):
+            triggers = re.search(r"(?m)^on:\n((?:[ #].*\n|\n)*)", path.read_text())[1]
+            with self.subTest(path.name):
+                self.assertNotRegex(triggers, r"(?m)^  schedule:")
+                if path.name != "build.yml":
+                    self.assertNotRegex(triggers, r"(?m)^  push:\n(?!    tags:)")
 
     def test_every_step_the_plan_reads_exists(self):
         self.assertLessEqual(plan.WARM_STEPS, self.steps.keys())
