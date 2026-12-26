@@ -1,0 +1,598 @@
+use std::{ffi::OsString, path::PathBuf};
+
+mod launch_uri;
+mod profile;
+
+pub use profile::use_profile;
+
+use launcher::replays::VideoFormat;
+use thiserror::Error;
+use ui::RenderMode;
+
+/// The settings screen's GUI-scale step when `--gui-scale` is auto.
+pub const DEFAULT_GUI_SCALE: u8 = 2;
+
+pub const HELP: &str = concat!(
+    "\
+cinnabar — ",
+    launcher::product_name!(),
+    ", a Minecraft: Bedrock Edition client
+
+Usage: cinnabar [OPTIONS] [PACK.mcpack|PACK.mcaddon|PACK.zip|minecraft://connect?serverUrl=HOST&serverPort=PORT]...
+
+Options:
+  --address <HOST:PORT>       Directly launch the Go core and join a server
+  --server <HOST[:PORT]>       Join a server; the port defaults to 19132
+  --port <PORT>                The port for --server
+  --profile <NAME>             Keep accounts, settings, packs and worlds separate under this name
+  --minecraft-dir <PATH>       A games/com.mojang folder to import from and read schematics in
+  --socket-dir <PATH>          Override the platform runtime socket directory
+  --import-pack <PATH>        Import an optional global resource pack
+  --assets <PATH>              Compiled vanilla asset blob
+  --replay <PATH>              Open a saved replay in the offline viewer
+  --replay-export <landscape|portrait>  Export a replay to MP4 and exit (desktop)
+  --display-name <NAME>        Offline display name (default: ",
+    launcher::product_name!(),
+    ")
+  --username <NAME>            Same as --display-name
+  --acceptance-seconds <N>     Exit after N seconds and write metrics
+  --metrics-out <PATH>         Deterministic JSON metrics output path
+  --metrics-warmup-seconds <N> Exclude the first N timed-session seconds from frame metrics
+  --metrics-sample-seconds <N> Freeze frame metrics after N post-warmup seconds
+  --auto-fly                   Developer/acceptance builds: fly the camera automatically
+  --freecam                    Developer/acceptance builds: use non-authoritative free-camera movement
+  --vsync                      Force FIFO presentation and disable driver workarounds
+  --no-vsync                   Allow tearing and disable display-rate synchronization
+  --frame-cap <FPS>            Cap acceptance updates to 1-1000 FPS
+  --render-mode <MODE>         vanilla or shaderpack; CINNABAR_RENDER_MODE is the fallback
+  --shader-pack <PATH>         Draw this Java shader pack (zip or folder) for the session only
+  --hide-toasts                Developer builds: never draw toasts (join requests, achievements) in captures
+  --fixed-time <TICKS>         Developer builds: draw at this time of day (0 = sunrise), ignoring the server clock
+  --frame-time-counter <SECONDS>  Developer builds: freeze shader packs' frameTimeCounter (0 to <3600)
+  --gui-scale <1-4|auto>       Fix the GUI scale (default: auto, the Bedrock desktop rule)
+  --language <ll_CC>           UI language (default: from LC_ALL/LC_MESSAGES/LANG, else en_US)
+  --require-transparent-presentation
+                               Wait up to 2s for GPU-presented water at timed exit
+  -h, --help                   Print this help
+"
+);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClientArgs {
+    /// Optional upstream address for the fast direct-connect path. Without it
+    /// (and without an explicit socket directory) the client opens the menu.
+    pub address: Option<String>,
+    /// Separate user data for this launch; see [`use_profile`].
+    pub profile: Option<String>,
+    /// A `games/com.mojang` folder outside the known install locations.
+    pub minecraft_dir: Option<PathBuf>,
+    pub socket_dir: PathBuf,
+    pub socket_dir_explicit: bool,
+    pub assets: Option<PathBuf>,
+    /// Files opened by the user, imported after the window starts.
+    pub import_packs: Vec<PathBuf>,
+    pub replay: Option<PathBuf>,
+    pub replay_export: Option<VideoFormat>,
+    pub display_name: String,
+    pub acceptance_seconds: Option<u64>,
+    pub metrics_out: Option<PathBuf>,
+    pub metrics_warmup_seconds: u64,
+    pub metrics_sample_seconds: Option<u64>,
+    /// Fly automatically in developer-control or acceptance builds.
+    pub auto_fly: bool,
+    /// Use non-authoritative camera movement in developer-control or acceptance builds.
+    pub freecam: bool,
+    pub force_vsync: bool,
+    pub no_vsync: bool,
+    pub frame_cap: Option<u32>,
+    /// Fixed Java GUI scale (1..=4) for the pinned capture matrix. `None`
+    /// selects the Java auto rule; the normal client default is scale 2.
+    pub gui_scale: Option<u8>,
+    /// Session-only override of the saved rendering mode.
+    pub render_mode: Option<RenderMode>,
+    /// Session-only shader pack, opened from this path instead of the saved selection;
+    /// implies `render_mode == Some(RenderMode::ShaderPack)`.
+    pub shader_pack: Option<PathBuf>,
+    /// Toasts are never drawn (developer-control builds only), so an account's join requests
+    /// or achievements cannot land in a capture.
+    pub hide_toasts: bool,
+    /// Rendered time of day pinned for the whole session (developer-control builds only).
+    pub fixed_time: Option<u32>,
+    /// Shader packs' `frameTimeCounter` frozen at this many milliseconds (developer-control
+    /// builds only), for captures that match a reference's animation phase.
+    pub frame_time_counter_ms: Option<u32>,
+    /// Requested UI language code; `None` follows the environment locale.
+    pub language: Option<String>,
+    pub require_transparent_presentation: bool,
+}
+
+impl Default for ClientArgs {
+    fn default() -> Self {
+        Self {
+            address: None,
+            profile: None,
+            minecraft_dir: None,
+            socket_dir: PathBuf::from(".local/run"),
+            socket_dir_explicit: false,
+            assets: None,
+            import_packs: Vec::new(),
+            replay: None,
+            replay_export: None,
+            display_name: launcher::PRODUCT_NAME.to_owned(),
+            acceptance_seconds: None,
+            metrics_out: None,
+            metrics_warmup_seconds: 0,
+            metrics_sample_seconds: None,
+            auto_fly: false,
+            freecam: false,
+            force_vsync: false,
+            no_vsync: false,
+            frame_cap: None,
+            gui_scale: None,
+            render_mode: None,
+            shader_pack: None,
+            hide_toasts: false,
+            fixed_time: None,
+            frame_time_counter_ms: None,
+            language: None,
+            require_transparent_presentation: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ParseOutcome {
+    Run(Box<ClientArgs>),
+    Help,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum ArgsError {
+    #[error("--replay cannot be combined with a connection or pack import")]
+    ConflictingReplayMode,
+
+    #[error("--replay-export requires a replay file and a desktop client")]
+    ReplayExportRequiresDesktopReplay,
+
+    #[error("--replay-export must be landscape or portrait, got {0:?}")]
+    InvalidReplayVideoFormat(String),
+
+    #[error(
+        "acceptance and evidence options require the app's `acceptance` feature; rebuild without --no-default-features or enable --features acceptance"
+    )]
+    AcceptanceFeatureRequired,
+
+    #[error("{0} needs a developer-control build; rebuild with --features developer-control")]
+    DeveloperControlFeatureRequired(&'static str),
+
+    #[error("unknown argument {0:?}\n\n{HELP}")]
+    Unknown(OsString),
+
+    #[error("{flag} requires a value")]
+    MissingValue { flag: &'static str },
+
+    #[error("{flag} value must be valid UTF-8")]
+    InvalidUtf8 { flag: &'static str },
+
+    #[error("--acceptance-seconds must be a positive integer, got {0:?}")]
+    InvalidAcceptanceSeconds(String),
+
+    #[error("--metrics-warmup-seconds must be a nonnegative integer, got {0:?}")]
+    InvalidMetricsWarmupSeconds(String),
+
+    #[error("--metrics-sample-seconds must be a positive integer, got {0:?}")]
+    InvalidMetricsSampleSeconds(String),
+
+    #[error("--frame-cap must be an integer from 1 through 1000, got {0:?}")]
+    InvalidFrameCap(String),
+
+    #[error("--server must be a host name or IP address with an optional port, got {0:?}")]
+    InvalidServer(String),
+
+    #[error("--port must be an integer from 1 through 65535, got {0:?}")]
+    InvalidPort(String),
+
+    #[error("--port needs --server")]
+    PortWithoutServer,
+
+    #[error("--address, --server and a minecraft: link cannot be combined")]
+    ConflictingServers,
+
+    #[error(
+        "--profile must be 1 to {max} letters, digits, '-' or '_', got {0:?}",
+        max = profile::MAX_NAME_LENGTH
+    )]
+    InvalidProfile(String),
+
+    #[error("--gui-scale must be an integer from 1 through 4, got {0:?}")]
+    InvalidGuiScale(String),
+
+    #[error("--render-mode must be vanilla or shaderpack, got {0:?}")]
+    InvalidRenderMode(String),
+
+    #[error("--shader-pack requires a non-empty path")]
+    EmptyShaderPack,
+
+    #[error("--fixed-time must be a nonnegative integer tick count, got {0:?}")]
+    InvalidFixedTime(String),
+
+    #[error("--frame-time-counter must be seconds from 0 up to 3600, got {0:?}")]
+    InvalidFrameTimeCounter(String),
+
+    #[error("--shader-pack selects the shaderpack render mode, but --render-mode is {0:?}")]
+    ConflictingShaderPackRenderMode(&'static str),
+
+    #[error("--language must be a code like de_DE, got {0:?}")]
+    InvalidLanguage(String),
+
+    #[error("--display-name cannot be empty")]
+    EmptyDisplayName,
+
+    #[error("--vsync and --no-vsync cannot be used together")]
+    ConflictingVsyncFlags,
+}
+
+impl ClientArgs {
+    pub(crate) fn validate_replay_mode(&self) -> Result<(), ArgsError> {
+        if self.replay.is_some() && (self.connection_requested() || !self.import_packs.is_empty()) {
+            return Err(ArgsError::ConflictingReplayMode);
+        }
+        if self.replay_export.is_some()
+            && (self.replay.is_none()
+                || !cfg!(any(
+                    target_os = "linux",
+                    target_os = "macos",
+                    target_os = "windows"
+                )))
+        {
+            return Err(ArgsError::ReplayExportRequiresDesktopReplay);
+        }
+        Ok(())
+    }
+
+    /// Rejects evidence options before first-run setup when this build omits the optional plugin.
+    pub(crate) fn validate_acceptance_support(&self, available: bool) -> Result<(), ArgsError> {
+        let requested = self.acceptance_seconds.is_some()
+            || self.metrics_out.is_some()
+            || self.require_transparent_presentation;
+        if !available && requested {
+            return Err(ArgsError::AcceptanceFeatureRequired);
+        }
+        Ok(())
+    }
+
+    /// Rejects developer-only options when this build omits the developer-control feature.
+    pub(crate) fn validate_developer_support(&self, available: bool) -> Result<(), ArgsError> {
+        if !available && self.fixed_time.is_some() {
+            return Err(ArgsError::DeveloperControlFeatureRequired("--fixed-time"));
+        }
+        if !available && self.frame_time_counter_ms.is_some() {
+            return Err(ArgsError::DeveloperControlFeatureRequired(
+                "--frame-time-counter",
+            ));
+        }
+        if !available && self.hide_toasts {
+            return Err(ArgsError::DeveloperControlFeatureRequired("--hide-toasts"));
+        }
+        Ok(())
+    }
+
+    /// Rejects non-authoritative camera options unless developer or acceptance support is built in.
+    pub(crate) fn validate_camera_support(&self, available: bool) -> Result<(), ArgsError> {
+        if !available && self.freecam {
+            return Err(ArgsError::DeveloperControlFeatureRequired("--freecam"));
+        }
+        if !available && self.auto_fly {
+            return Err(ArgsError::DeveloperControlFeatureRequired("--auto-fly"));
+        }
+        Ok(())
+    }
+
+    pub fn parse_env() -> Result<ParseOutcome, ArgsError> {
+        Self::parse_from(std::env::args_os())
+    }
+
+    /// Arguments for a `minecraft:` link another app opened this one with. Any app or page can send
+    /// one, so text the client cannot use, or that is not a link, opens the menu.
+    pub fn from_link(link: Option<String>) -> Self {
+        let link = link.filter(|link| launch_uri::is_launch_uri(link));
+        match Self::parse_from(std::iter::once(String::new()).chain(link)) {
+            Ok(ParseOutcome::Run(arguments)) => *arguments,
+            _ => Self::default(),
+        }
+    }
+
+    pub fn parse_from<I, S>(arguments: I) -> Result<ParseOutcome, ArgsError>
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<OsString>,
+    {
+        let mut arguments = arguments.into_iter().map(Into::into);
+        let _program = arguments.next();
+        let mut parsed = Self::default();
+        let mut server = None;
+        let mut port = None;
+        let mut link = None;
+
+        while let Some(argument) = arguments.next() {
+            match argument.to_str() {
+                Some("-h" | "--help") => return Ok(ParseOutcome::Help),
+                Some("--replay") => {
+                    parsed.replay = Some(PathBuf::from(next_value(&mut arguments, "--replay")?));
+                }
+                Some("--replay-export") => {
+                    let value = next_value(&mut arguments, "--replay-export")?;
+                    parsed.replay_export = Some(match value.to_str() {
+                        Some("landscape") => VideoFormat::Landscape,
+                        Some("portrait") => VideoFormat::Portrait,
+                        _ => {
+                            return Err(ArgsError::InvalidReplayVideoFormat(
+                                value.to_string_lossy().into_owned(),
+                            ));
+                        }
+                    });
+                }
+                Some("--auto-fly") => parsed.auto_fly = true,
+                Some("--freecam") => parsed.freecam = true,
+                Some("--vsync") => parsed.force_vsync = true,
+                Some("--no-vsync") => parsed.no_vsync = true,
+                Some("--require-transparent-presentation") => {
+                    parsed.require_transparent_presentation = true;
+                }
+                Some("--address" | "-address") => {
+                    let value = next_value(&mut arguments, "--address")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 { flag: "--address" })?;
+                    if value.trim().is_empty() {
+                        return Err(ArgsError::MissingValue { flag: "--address" });
+                    }
+                    parsed.address = Some(value);
+                }
+                Some("--server") => {
+                    server = Some(text_value(&mut arguments, "--server")?);
+                }
+                Some("--port") => {
+                    let value = text_value(&mut arguments, "--port")?;
+                    port = Some(
+                        value
+                            .parse::<u16>()
+                            .ok()
+                            .filter(|&port| port != 0)
+                            .ok_or(ArgsError::InvalidPort(value))?,
+                    );
+                }
+                Some("--profile") => {
+                    let value = text_value(&mut arguments, "--profile")?;
+                    if !profile::valid_name(&value) {
+                        return Err(ArgsError::InvalidProfile(value));
+                    }
+                    parsed.profile = Some(value);
+                }
+                Some("--minecraft-dir") => {
+                    parsed.minecraft_dir = Some(PathBuf::from(next_value(
+                        &mut arguments,
+                        "--minecraft-dir",
+                    )?));
+                }
+                Some("--socket-dir") => {
+                    parsed.socket_dir_explicit = true;
+                    parsed.socket_dir = PathBuf::from(next_value(&mut arguments, "--socket-dir")?);
+                }
+                Some("--import-pack") => {
+                    parsed
+                        .import_packs
+                        .push(PathBuf::from(next_value(&mut arguments, "--import-pack")?));
+                }
+                Some("--assets") => {
+                    parsed.assets = Some(PathBuf::from(next_value(&mut arguments, "--assets")?));
+                }
+                Some("--metrics-out") => {
+                    parsed.metrics_out =
+                        Some(PathBuf::from(next_value(&mut arguments, "--metrics-out")?));
+                }
+                Some("--metrics-warmup-seconds") => {
+                    let value = next_value(&mut arguments, "--metrics-warmup-seconds")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--metrics-warmup-seconds",
+                        })?;
+                    parsed.metrics_warmup_seconds = value
+                        .parse::<u64>()
+                        .map_err(|_| ArgsError::InvalidMetricsWarmupSeconds(value.clone()))?;
+                }
+                Some("--metrics-sample-seconds") => {
+                    let value = next_value(&mut arguments, "--metrics-sample-seconds")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--metrics-sample-seconds",
+                        })?;
+                    parsed.metrics_sample_seconds = Some(
+                        value
+                            .parse::<u64>()
+                            .ok()
+                            .filter(|&seconds| seconds != 0)
+                            .ok_or_else(|| ArgsError::InvalidMetricsSampleSeconds(value.clone()))?,
+                    );
+                }
+                Some("--display-name" | "--username") => {
+                    let value = text_value(&mut arguments, "--display-name")?;
+                    if value.is_empty() {
+                        return Err(ArgsError::EmptyDisplayName);
+                    }
+                    parsed.display_name = value;
+                }
+                Some("--acceptance-seconds") => {
+                    let value = next_value(&mut arguments, "--acceptance-seconds")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--acceptance-seconds",
+                        })?;
+                    parsed.acceptance_seconds = Some(
+                        value
+                            .parse::<u64>()
+                            .ok()
+                            .filter(|&seconds| seconds != 0)
+                            .ok_or_else(|| ArgsError::InvalidAcceptanceSeconds(value.clone()))?,
+                    );
+                }
+                Some("--frame-cap") => {
+                    let value = next_value(&mut arguments, "--frame-cap")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--frame-cap",
+                        })?;
+                    parsed.frame_cap = Some(
+                        value
+                            .parse::<u32>()
+                            .ok()
+                            .filter(|fps| (1..=1_000).contains(fps))
+                            .ok_or_else(|| ArgsError::InvalidFrameCap(value.clone()))?,
+                    );
+                }
+                Some("--language") => {
+                    let value = next_value(&mut arguments, "--language")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 { flag: "--language" })?;
+                    if !assets::is_language_code(&value) {
+                        return Err(ArgsError::InvalidLanguage(value));
+                    }
+                    parsed.language = Some(value);
+                }
+                Some("--gui-scale") => {
+                    let value = next_value(&mut arguments, "--gui-scale")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--gui-scale",
+                        })?;
+                    parsed.gui_scale = if value.eq_ignore_ascii_case("auto") {
+                        None
+                    } else {
+                        Some(
+                            value
+                                .parse::<u8>()
+                                .ok()
+                                .filter(|scale| (1..=4).contains(scale))
+                                .ok_or_else(|| ArgsError::InvalidGuiScale(value.clone()))?,
+                        )
+                    };
+                }
+                Some("--render-mode") => {
+                    let value = next_value(&mut arguments, "--render-mode")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--render-mode",
+                        })?;
+                    parsed.render_mode =
+                        Some(RenderMode::parse(&value).ok_or(ArgsError::InvalidRenderMode(value))?);
+                }
+                Some("--shader-pack") => {
+                    let value = next_value(&mut arguments, "--shader-pack")?;
+                    if value.is_empty() {
+                        return Err(ArgsError::EmptyShaderPack);
+                    }
+                    parsed.shader_pack = Some(PathBuf::from(value));
+                }
+                Some("--hide-toasts") => parsed.hide_toasts = true,
+                Some("--fixed-time") => {
+                    let value = next_value(&mut arguments, "--fixed-time")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--fixed-time",
+                        })?;
+                    parsed.fixed_time = Some(
+                        value
+                            .parse::<u32>()
+                            .map_err(|_| ArgsError::InvalidFixedTime(value.clone()))?,
+                    );
+                }
+                Some("--frame-time-counter") => {
+                    let value = next_value(&mut arguments, "--frame-time-counter")?
+                        .into_string()
+                        .map_err(|_| ArgsError::InvalidUtf8 {
+                            flag: "--frame-time-counter",
+                        })?;
+                    let seconds = value
+                        .parse::<f64>()
+                        .ok()
+                        .filter(|seconds| (0.0..3600.0).contains(seconds))
+                        .ok_or_else(|| ArgsError::InvalidFrameTimeCounter(value.clone()))?;
+                    parsed.frame_time_counter_ms = Some((seconds * 1000.0).round() as u32);
+                }
+                Some(argument) if launch_uri::is_launch_uri(argument) => {
+                    if let launch_uri::LaunchUri::Connect(address) = launch_uri::parse(argument) {
+                        link = Some(address);
+                    }
+                }
+                _ if resource_pack::is_pack_import_path(std::path::Path::new(&argument)) => {
+                    parsed.import_packs.push(PathBuf::from(argument));
+                }
+                _ => return Err(ArgsError::Unknown(argument)),
+            }
+        }
+        let named = match (server, port) {
+            (Some(server), port) => Some(
+                launch_uri::server_address(&server, port)
+                    .ok_or(ArgsError::InvalidServer(server))?,
+            ),
+            (None, Some(_)) => return Err(ArgsError::PortWithoutServer),
+            (None, None) => None,
+        };
+        let mut addresses = [parsed.address.take(), named, link].into_iter().flatten();
+        parsed.address = addresses.next();
+        if addresses.next().is_some() {
+            return Err(ArgsError::ConflictingServers);
+        }
+        if parsed.shader_pack.is_some() {
+            match parsed.render_mode {
+                None | Some(RenderMode::ShaderPack) => {
+                    parsed.render_mode = Some(RenderMode::ShaderPack);
+                }
+                Some(mode) => {
+                    return Err(ArgsError::ConflictingShaderPackRenderMode(mode.as_str()));
+                }
+            }
+        }
+        if parsed.force_vsync && parsed.no_vsync {
+            return Err(ArgsError::ConflictingVsyncFlags);
+        }
+        parsed.validate_acceptance_support(cfg!(feature = "acceptance"))?;
+        parsed.validate_developer_support(cfg!(feature = "developer-control"))?;
+        parsed.validate_camera_support(cfg!(any(
+            feature = "developer-control",
+            feature = "acceptance"
+        )))?;
+        parsed.validate_replay_mode()?;
+        Ok(ParseOutcome::Run(Box::new(parsed)))
+    }
+
+    #[must_use]
+    pub fn connection_requested(&self) -> bool {
+        self.address.is_some()
+            || self.socket_dir_explicit
+            || self.acceptance_seconds.is_some()
+            || self.metrics_out.is_some()
+    }
+}
+
+fn next_value<I>(arguments: &mut I, flag: &'static str) -> Result<OsString, ArgsError>
+where
+    I: Iterator<Item = OsString>,
+{
+    arguments.next().ok_or(ArgsError::MissingValue { flag })
+}
+
+fn text_value<I>(arguments: &mut I, flag: &'static str) -> Result<String, ArgsError>
+where
+    I: Iterator<Item = OsString>,
+{
+    next_value(arguments, flag)?
+        .into_string()
+        .map_err(|_| ArgsError::InvalidUtf8 { flag })
+}
+
+#[cfg(test)]
+#[path = "args/camera_tests.rs"]
+mod camera_tests;
+
+#[cfg(test)]
+mod tests;

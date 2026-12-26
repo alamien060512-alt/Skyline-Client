@@ -1,0 +1,16 @@
+[package]
+name = "schematics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+thiserror.workspace = true
+
+[lints]
+workspace = true

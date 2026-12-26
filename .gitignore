@@ -1,0 +1,24 @@
+/target/
+/.local/
+/.superpowers/
+/.worktrees/
+/reports/
+*.log
+
+
+# Go build artifacts; the architecture check forbids committed binaries.
+*.exe
+
+# Per-worktree Cargo target dirs (never commit build artifacts)
+target-*/
+__pycache__/
+
+# Agent worktrees nested in the checkout
+/.claude/worktrees/
+
+# Generated browser bindings.
+/web/site/pkg/
+
+# Gradle state for the android/ entry point.
+/android/.gradle/
+/android/build/

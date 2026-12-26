@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cinnabar
+Comment=Minecraft Bedrock client
+Exec=cinnabar %u
+MimeType=x-scheme-handler/minecraft;
+Icon=cinnabar
+Categories=Game;
+Terminal=false
