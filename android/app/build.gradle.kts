@@ -50,7 +50,9 @@ android {
 }
 
 dependencies {
-    implementation(verifierVersion.map { "rustls:rustls-platform-verifier:$it" })
+    implementation(verifierVersion.map { "org.rustls:rustls-platform-verifier:$it" })
+    // The verifier is written in Kotlin but its package does not declare the runtime.
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.20")
 }
 
 /** Builds librustbedrock.so and, through build.rs, the launcher icons. Needs `cargo-ndk`. */

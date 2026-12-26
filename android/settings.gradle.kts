@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
         // Java half of the TLS certificate verifier, published by the rustls project.
         maven("https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/") {
-            content { includeGroup("rustls") }
+            content { includeGroup("org.rustls") }
         }
     }
 }
