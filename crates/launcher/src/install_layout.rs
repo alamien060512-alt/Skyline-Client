@@ -7,6 +7,9 @@ pub use android::configure_android;
 pub use ios::configure_ios;
 
 const APP_DIR: &str = crate::PRODUCT_NAME;
+/// The folder this client used under its earlier name. An install that has one keeps its accounts,
+/// worlds, settings and downloaded assets there.
+const FORMER_APP_DIR: &str = "Cinnabar";
 
 /// The pinned vanilla resource pack below a resource root, which mirrors `.local/`.
 pub fn vanilla_pack_relative() -> String {
@@ -534,13 +537,13 @@ fn user_roots(
                 .filter(|path| !path.as_os_str().is_empty())
                 .ok_or(LayoutError::MissingLocalAppData)?;
             require_absolute(base, Platform::Windows, "LOCALAPPDATA", "Windows")?;
-            let root = base.join(APP_DIR);
+            let root = app_root(base);
             Ok((root.clone(), root.clone(), root.join("run")))
         }
         Platform::MacOs => {
             let home = required_home(environment, "macOS")?;
             require_absolute(home, Platform::MacOs, "HOME", "macOS")?;
-            let root = home.join("Library/Application Support").join(APP_DIR);
+            let root = app_root(&home.join("Library/Application Support"));
             Ok((root.clone(), root.clone(), root.join("run")))
         }
         Platform::Linux => {
@@ -580,6 +583,16 @@ fn user_roots(
                 .map_or_else(|| data.join("run"), |root| root.join("cinnabar"));
             Ok((config, data, runtime))
         }
+    }
+}
+
+/// The app's folder below `base`: the current name's, unless only the earlier one exists.
+fn app_root(base: &Path) -> PathBuf {
+    let (current, former) = (base.join(APP_DIR), base.join(FORMER_APP_DIR));
+    if !current.exists() && former.is_dir() {
+        former
+    } else {
+        current
     }
 }
 

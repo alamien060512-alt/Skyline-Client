@@ -31,7 +31,10 @@ fn compiler<'a>(
     let kit = layout.prep_kit();
     if !kit.is_dir() {
         bail!(
-            "installer preparation kit is missing at {}; reinstall Cinnabar",
+            concat!(
+                "installer preparation kit is missing at {}; reinstall ",
+                launcher::product_name!()
+            ),
             kit.display()
         );
     }

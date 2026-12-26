@@ -252,16 +252,16 @@ fn resolves_windows_app_layout_and_user_roots() {
     );
     assert_eq!(
         layout.auth_cache(),
-        PathBuf::from("C:/Users/dev/AppData/Local/Cinnabar/auth/microsoft-token.json")
+        PathBuf::from("C:/Users/dev/AppData/Local/Skyline/auth/microsoft-token.json")
     );
     // Downloaded art stays where earlier cores cached it, so upgrades keep their cache.
     assert_eq!(
         layout.launcher_artwork_dir(),
-        PathBuf::from("C:/Users/dev/AppData/Local/Cinnabar/auth/catalog-cache/artwork")
+        PathBuf::from("C:/Users/dev/AppData/Local/Skyline/auth/catalog-cache/artwork")
     );
     assert_eq!(
         layout.resource_pack_cache_dir(),
-        PathBuf::from("C:/Users/dev/AppData/Local/Cinnabar/resource-packs/v1/objects")
+        PathBuf::from("C:/Users/dev/AppData/Local/Skyline/resource-packs/v1/objects")
     );
 }
 
@@ -310,7 +310,7 @@ fn resolves_macos_app_bundle() {
     );
     assert_eq!(
         layout.resource_pack_cache_dir(),
-        PathBuf::from("/Users/dev/Library/Application Support/Cinnabar/resource-packs/v1/objects")
+        PathBuf::from("/Users/dev/Library/Application Support/Skyline/resource-packs/v1/objects")
     );
 }
 
@@ -449,5 +449,35 @@ fn development_layout_is_not_installed() {
     assert_eq!(
         layout.compiled_assets,
         PathBuf::from("/work/cinnabar/.local/assets/compiled")
+    );
+}
+
+/// Renaming the product keeps an existing install's accounts, worlds and settings.
+#[test]
+fn an_install_from_before_the_rename_keeps_its_user_data() {
+    let local = tempfile::tempdir().unwrap();
+    let data_root = |current: bool, former: bool| {
+        let local = local.path().join(format!("{current}-{former}"));
+        for (exists, name) in [(current, super::APP_DIR), (former, super::FORMER_APP_DIR)] {
+            if exists {
+                std::fs::create_dir_all(local.join(name)).unwrap();
+            }
+        }
+        super::app_root(&local)
+            .strip_prefix(&local)
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(data_root(false, false), Path::new(super::APP_DIR));
+    assert_eq!(data_root(false, true), Path::new(super::FORMER_APP_DIR));
+    assert_eq!(data_root(true, true), Path::new(super::APP_DIR));
+}
+
+/// The packaging table names the Windows executable after the product.
+#[test]
+fn the_windows_executable_carries_the_product_name() {
+    assert_eq!(
+        update_manifest::runtime::executable("CLIENT", "windows"),
+        format!("{}.exe", crate::PRODUCT_NAME)
     );
 }

@@ -738,7 +738,10 @@ fn a_failed_callback_drops_its_transaction_and_frees_the_helper() {
     }
     assert_eq!(
         live.text(),
-        "Cinnabar: server code running (developer helper). F9: disable"
+        concat!(
+            launcher::product_name!(),
+            ": server code running (developer helper). F9: disable"
+        )
     );
 }
 
@@ -758,7 +761,10 @@ fn repeated_failures_stop_the_client_part_and_say_so() {
     assert!(instance.helper.is_none() && !instance.busy);
     assert_eq!(
         live.text(),
-        "Cinnabar: bundle0 client part stopped after repeated errors. F9: disable server code"
+        concat!(
+            launcher::product_name!(),
+            ": bundle0 client part stopped after repeated errors. F9: disable server code"
+        )
     );
     // Its later messages are dropped, and polling goes on.
     receive(&mut live, "bundle0", MAX_GUEST_STRIKES as u64 + 1);
@@ -803,7 +809,10 @@ fn a_failed_start_stops_the_part() {
     assert!(live.instances["bundle0"].helper.is_none());
     assert_eq!(
         live.text(),
-        "Cinnabar: bundle0 client part stopped because it failed to start. F9: disable server code"
+        concat!(
+            launcher::product_name!(),
+            ": bundle0 client part stopped because it failed to start. F9: disable server code"
+        )
     );
 }
 

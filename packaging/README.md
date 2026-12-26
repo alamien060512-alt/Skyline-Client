@@ -33,7 +33,8 @@ testing, CI and client MCP. A local `cargo build --release` still includes accep
 `make package-binaries` for shipping.
 
 `packaging/common/runtime-binaries.txt` owns the runtime executable list. Each row gives the
-basename, Cargo package (`-` for Go integrations), and Unix path override variable. Release
+basename, Cargo package (`-` for Go integrations), Unix path override variable, and the name
+Windows installs it under. Release
 builds, platform staging, signing, payload checks and `dist-local` use this table. Unix packagers
 accept `BINARIES` for the build directory; otherwise helpers default beside the selected local
 server, core or client. `CXB` overrides the verifier path. `dist-local --binaries <DIR>` selects
@@ -103,7 +104,7 @@ branch's updater still reads the per-machine key. Local packaging requires
 ImageMagick and `dotnet tool install --global wix --version 5.0.2`, followed by
 `wix extension add -g WixToolset.BootstrapperApplications.wixext/5.0.2`.
 
-Windows payloads also install Microsoft's `dxcompiler.dll` beside `cinnabar.exe`; DX12 compiles
+Windows payloads also install Microsoft's `dxcompiler.dll` beside `Skyline.exe`; DX12 compiles
 shaders with it instead of the much slower FXC. `packaging/windows/fetch-dxc.ps1` downloads the
 release that `packaging/windows/dxc.json` pins, caches it under `.local/downloads`, and installs the
 library only when both the archive and the library match their pinned SHA-256; `make play` runs it

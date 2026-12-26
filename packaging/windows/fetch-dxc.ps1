@@ -1,5 +1,5 @@
 # Places the DX12 shader compiler pinned in dxc.json, beside this script, into a directory: the
-# installer payload, or a development build's output beside cinnabar.exe. The release archive is
+# installer payload, or a development build's output beside the client. The release archive is
 # cached under <Root>/.local/downloads; the archive and the extracted library must both match their
 # pinned SHA-256 before the library is published.
 # Usage: fetch-dxc.ps1 -Out <dir> [-Root <checkout>]

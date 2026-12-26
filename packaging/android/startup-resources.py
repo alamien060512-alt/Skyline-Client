@@ -26,6 +26,6 @@ color = f"#{a:02x}{r:02x}{g:02x}{b:02x}"
 ''')
 (output / "drawable" / "startup_background.xml").write_text('''<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/startup_background" />
-    <item><bitmap android:src="@mipmap/ic_launcher" android:gravity="center" /></item>
+    <item><bitmap android:src="@mipmap/startup_icon" android:gravity="center" /></item>
 </layer-list>
 ''')

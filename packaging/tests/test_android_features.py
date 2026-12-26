@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 # The shader-pack compiler's Cargo package, from the runtime table.
-WORKER_PACKAGE = next(package for _, package, role in
+WORKER_PACKAGE = next(package for _, package, role, _ in
                       (line.split() for line in (ROOT / "packaging/common/runtime-binaries.txt").read_text().splitlines())
                       if role == "SHADERPACK_WORKER")
 
@@ -34,8 +34,7 @@ class AndroidFeatureTests(unittest.TestCase):
                              "import json, os, sys\n"
                              "with open(os.environ['FEATURE_LOG'], 'a') as output:\n"
                              "    output.write(json.dumps(sys.argv[1:]) + '\\n')\n"
-                             "if sys.argv[1] == 'metadata': print(json.dumps({'target_directory': 'unused'}))\n"
-                             "raise SystemExit(0 if sys.argv[1] == 'ndk' else 77)\n")
+                             "if sys.argv[1] == 'metadata': print(json.dumps({'target_directory': 'unused'}))\n")
             cargo.chmod(0o755)
             log = root / "commands.jsonl"
             shells = {shutil.which("bash")}
@@ -49,7 +48,9 @@ class AndroidFeatureTests(unittest.TestCase):
                 env.pop("CINNABAR_SOURCE_ROOT", None)
                 result = subprocess.run([shell, "packaging/android/build-apk.sh"], cwd=root,
                                         env=env, text=True, capture_output=True)
-                self.assertEqual(result.returncode, 77, result.stderr)
+                # The stub builds nothing, so staging the first library stops the script.
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("libcinnabar_android.so", result.stderr)
                 builds = [json.loads(line) for line in log.read_text().splitlines()]
                 builds = [args for args in builds if args[0] == "ndk"]
                 self.assertEqual(len(builds), 3)

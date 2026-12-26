@@ -50,7 +50,7 @@ fn write(pack: &Path, nonce: &str) -> io::Result<()> {
     let manifest = json!({
         "format_version": 2,
         "header": {
-            "name": "Cinnabar local terrain",
+            "name": concat!(launcher::product_name!(), " local terrain"),
             "description": "Lets the client mods you allow read this world's blocks",
             "uuid": PACK_ID,
             "version": PACK_VERSION,

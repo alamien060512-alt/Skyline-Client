@@ -9,15 +9,19 @@ pub(crate) fn asset_files() -> impl Iterator<Item = &'static str> {
         .map(|carrier| carrier.output)
 }
 
-/// Runtime executable names and path overrides from the release packaging table.
-pub(crate) fn runtime_binaries() -> impl Iterator<Item = (&'static str, &'static str)> {
+/// Runtime executable names, path overrides and Windows names from the release packaging table.
+pub(crate) fn runtime_binaries() -> impl Iterator<Item = [&'static str; 3]> {
     include_str!("../../../packaging/common/runtime-binaries.txt")
         .lines()
         .map(|line| {
             let mut fields = line.split_whitespace();
             let name = fields.next().expect("runtime binary name");
             fields.next().expect("runtime Cargo package");
-            (name, fields.next().expect("runtime path override"))
+            [
+                name,
+                fields.next().expect("runtime path override"),
+                fields.next().expect("runtime Windows name"),
+            ]
         })
 }
 
@@ -44,14 +48,18 @@ pub(crate) fn input_files(options: &Options) -> Vec<(PathBuf, String)> {
         Platform::Macos => "Cinnabar.app/Contents/Resources/assets",
     };
     let mut files: Vec<_> = runtime_binaries()
-        .map(|(name, override_name)| {
-            let filename = format!("{name}{suffix}");
+        .map(|[name, override_name, windows_name]| {
+            let packaged = if options.platform == Platform::Windows {
+                windows_name
+            } else {
+                name
+            };
             let source = match override_name {
                 "CLIENT" => options.client.clone(),
                 "CORE" => options.core.clone(),
-                _ => options.binaries.join(&filename),
+                _ => options.binaries.join(format!("{name}{suffix}")),
             };
-            (source, format!("{binary_root}{filename}"))
+            (source, format!("{binary_root}{packaged}{suffix}"))
         })
         .collect();
     files.extend([

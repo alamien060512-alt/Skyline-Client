@@ -95,6 +95,6 @@ impl VanillaTextures {
             .iter()
             .find(|(p, _)| stem(p) == path)
             .map(|(_, image)| image)
-            .ok_or_else(|| format!("{location}: Cinnabar has not loaded `{path}`"))
+            .ok_or_else(|| format!("{location}: the client has not loaded `{path}`"))
     }
 }

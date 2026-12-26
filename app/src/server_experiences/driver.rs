@@ -278,7 +278,7 @@ fn drive(
                             })
                         {
                             extension.session.disable();
-                            extension.session.notice = Some("Cinnabar: experience helper unavailable; using server fallback. F9: dismiss".into());
+                            extension.session.notice = Some(concat!(launcher::product_name!(), ": experience helper unavailable; using server fallback. F9: dismiss").into());
                             network.set_experience_enabled(false);
                         } else {
                             persist_trust(&mut service, &mut extension.session);
@@ -614,8 +614,11 @@ fn advance_runtime(
         service.attempted = true;
         if std::env::var(server_experience::policy::DEVELOPER_ENV).as_deref() != Ok("1") {
             extension.session.notice = Some(
-                "Cinnabar: restricted runtime unavailable; using server fallback. F9: dismiss"
-                    .into(),
+                concat!(
+                    launcher::product_name!(),
+                    ": restricted runtime unavailable; using server fallback. F9: dismiss"
+                )
+                .into(),
             );
             network.set_experience_enabled(false);
             return Ok(());
@@ -625,8 +628,13 @@ fn advance_runtime(
             grant.clone(),
             service.cache_root.clone(),
         )?);
-        extension.session.notice =
-            Some("Cinnabar: downloading approved experience. F9: cancel".into());
+        extension.session.notice = Some(
+            concat!(
+                launcher::product_name!(),
+                ": downloading approved experience. F9: cancel"
+            )
+            .into(),
+        );
     }
     if let Some(context) = &context
         && let Some(result) = service
