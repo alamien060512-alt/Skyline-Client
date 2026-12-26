@@ -28,11 +28,12 @@ fn hash(p: vec3<f32>) -> f32 {
     let up = cross(right, s);
     let f = dot(dir, s);
     let q = max(abs(dot(dir, right)), abs(dot(dir, up))) / max(abs(f), 0.001);
-    if q < 0.075 {
-        if f > 0.0 { c = mix(c, vec3<f32>(1.0, 0.97, 0.8), clear); }
-        else { c = mix(c, vec3<f32>(0.8, 0.84, 0.92), clear * step(q, 0.05)); }
-    } else if f > 0.0 {
-        c += vec3<f32>(1.0, 0.8, 0.5) * exp(-(q - 0.075) * 14.0) * 0.35 * clear;
+    if f > 0.0 {
+        // Mixing keeps the halo dimmer than the disc, which would otherwise look dark inside it.
+        c = mix(c, vec3<f32>(0.98, 0.9, 0.74), exp(-max(q - 0.075, 0.0) * 14.0) * 0.45 * clear);
+        if q < 0.075 { c = mix(c, vec3<f32>(1.0, 0.98, 0.88), clear); }
+    } else if q < 0.05 {
+        c = mix(c, vec3<f32>(0.8, 0.84, 0.92), clear);
     }
     return vec4<f32>(c, 1.0);
 }

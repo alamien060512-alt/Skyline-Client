@@ -358,7 +358,7 @@ fn servers(ui: &mut Ui, m: &mut Menu, s: &Shared<'_>, out: &mut Vec<UiAction>) {
     }
     remote(ui, &m.friends, "No friends found.", |ui, f| {
         ui.horizontal(|ui| {
-            ui.colored_label(if f.online { theme::GOOD } else { theme::DIM }, "●");
+            ui.colored_label(if f.online { theme::GOOD } else { theme::DIM }, "•");
             ui.label(RichText::new(&f.gamertag).strong());
             match &f.world {
                 Some(w) => {
@@ -459,10 +459,10 @@ pub fn packs(ui: &mut Ui, m: &mut Menu, s: &mut Shared<'_>, out: &mut Vec<UiActi
                         }
                     }
                     if on {
-                        if ui.small_button("▼").clicked() {
+                        if ui.small_button("Down").clicked() {
                             out.push(UiAction::MovePack(p.id.clone(), 1));
                         }
-                        if ui.small_button("▲").clicked() {
+                        if ui.small_button("Up").clicked() {
                             out.push(UiAction::MovePack(p.id.clone(), -1));
                         }
                     }

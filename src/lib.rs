@@ -19,4 +19,26 @@ pub mod storage;
 pub mod ui;
 pub mod util;
 pub mod wardrobe;
+pub mod window;
 pub mod world;
+
+/// Entry point called by `android-activity` on its own thread.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+fn android_main(app: winit::platform::android::activity::AndroidApp) {
+    use winit::platform::android::EventLoopBuilderExtAndroid;
+    android_logger::init_once(android_logger::Config::default().with_tag("RustBedrock").with_max_level(log::LevelFilter::Info));
+    std::panic::set_hook(Box::new(|p| log::error!("{p}")));
+    let start = || -> anyhow::Result<()> {
+        platform::init(app.clone())?;
+        let el = winit::event_loop::EventLoop::builder().with_android_app(app.clone()).build()?;
+        window::run(el, cli::LaunchArgs::default())
+    };
+    if let Err(e) = start() {
+        log::error!("{e:#}");
+        platform::show_message(&format!("RustBedrock could not start: {e:#}"));
+        std::thread::sleep(std::time::Duration::from_secs(3));
+    }
+    // winit allows one event loop per process, so a relaunch needs a fresh one.
+    std::process::exit(0);
+}

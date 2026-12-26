@@ -126,3 +126,42 @@ pub fn formatted(text: &str, font: FontId, base: Color32, wrap: f32) -> egui::te
     job.append(&run, 0.0, f);
     job
 }
+
+/// Favorite marker, drawn as a shape because the bundled fonts lack the glyph.
+pub fn star(p: &egui::Painter, center: egui::Pos2, r: f32, filled: bool) {
+    let points: Vec<_> = (0..10)
+        .map(|i| {
+            let a = i as f32 * std::f32::consts::PI / 5.0 - std::f32::consts::FRAC_PI_2;
+            center + egui::Vec2::angled(a) * if i % 2 == 0 { r } else { r * 0.45 }
+        })
+        .collect();
+    if filled {
+        // The outline is concave, so it is filled as a fan of kites.
+        for i in (0..10).step_by(2) {
+            p.add(egui::Shape::convex_polygon(vec![center, points[(i + 9) % 10], points[i], points[i + 1]], ACCENT, egui::Stroke::NONE));
+        }
+    } else {
+        p.add(egui::Shape::closed_line(points, egui::Stroke::new(1.2, DIM)));
+    }
+}
+
+/// Darkens the backdrop so text on it stays readable.
+pub fn scrim(ui: &egui::Ui) {
+    ui.painter().rect_filled(ui.ctx().content_rect(), 0.0, Color32::from_rgba_unmultiplied(6, 8, 16, 130));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every symbol used in interface strings must exist in the bundled fonts.
+    #[test]
+    fn glyphs_exist() {
+        let ctx = egui::Context::default();
+        install(&ctx);
+        let _ = ctx.run_ui(Default::default(), |_| {}).textures_delta.clear();
+        let sources = [include_str!("hud.rs"), include_str!("main_menu.rs"), include_str!("ingame.rs"), include_str!("mod_menu.rs"), include_str!("settings.rs"), include_str!("replay.rs")];
+        let missing: String = sources.iter().flat_map(|s| s.chars()).filter(|c| !c.is_ascii() && !ctx.fonts_mut(|f| f.has_glyph(&font(14.0), *c))).collect();
+        assert_eq!(missing, "");
+    }
+}

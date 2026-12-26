@@ -284,8 +284,8 @@ pub fn widget(p: &egui::Painter, screen: Rect, m: &Module, d: &mut HudData<'_>) 
             v
         }
         "recording" => match &g.recorder {
-            Some(r) => vec![format!("● REC {}:{:02}", r.tick / 1200, r.tick / 20 % 60)],
-            None if d.editing => vec!["● REC 0:00".into()],
+            Some(r) => vec![format!("• REC {}:{:02}", r.tick / 1200, r.tick / 20 % 60)],
+            None if d.editing => vec!["• REC 0:00".into()],
             None => vec![],
         },
         "keystrokes" => return Some(keystrokes(p, screen, m, d)),
@@ -515,9 +515,14 @@ fn crosshair(p: &egui::Painter, screen: Rect, suite: &Suite, d: &HudData<'_>) {
     p.rect_filled(Rect::from_center_size(c, vec2(2.0, 16.0)), 0.0, col);
 }
 
+const K: f32 = 42.0;
+
+pub fn hotbar_rect(screen: Rect) -> Rect {
+    Rect::from_center_size(pos2(screen.center().x, screen.bottom() - K / 2.0 - 6.0), vec2(K * HOTBAR as f32, K))
+}
+
 fn hotbar(p: &egui::Painter, screen: Rect, d: &mut HudData<'_>) {
-    const K: f32 = 42.0;
-    let r = Rect::from_center_size(pos2(screen.center().x, screen.bottom() - K / 2.0 - 6.0), vec2(K * HOTBAR as f32, K));
+    let r = hotbar_rect(screen);
     p.rect(r.expand(2.0), 8.0, theme::glass(170), Stroke::new(1.0, Color32::from_white_alpha(28)), egui::StrokeKind::Outside);
     let sel = d.game.inventory.selected;
     for i in 0..HOTBAR {

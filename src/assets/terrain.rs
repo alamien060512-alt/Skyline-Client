@@ -263,7 +263,7 @@ fn procedural(name: &str, face: usize, res: u32) -> RgbaImage {
             a = if x == 0 || y == 0 || x == 15 || y == 15 || (x + y == 9 && x < 7) { 255 } else { 0 };
         } else if name.contains("leaves") {
             a = if n < -12 { 0 } else { 255 };
-        } else if name.contains("grass") || name.contains("poppy") {
+        } else if name != "grass_block" && (name.contains("grass") || name.contains("poppy")) {
             let stem = (x * 7 + 3) % 5 == 0 && y > 15 - (crate::world::worldgen::hash3(seed, x, 0, 0) % 13) as i32;
             let flower = name.contains("poppy") && (5..11).contains(&x) && (2..8).contains(&y);
             a = if flower || (stem && !name.contains("poppy")) || (name.contains("poppy") && x == 8 && y > 7) { 255 } else { 0 };

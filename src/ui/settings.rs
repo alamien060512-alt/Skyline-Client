@@ -76,6 +76,14 @@ pub fn video(ui: &mut Ui, c: &mut Config, out: &mut Vec<UiAction>) {
         ui.label("VSync");
     });
     ui.add_space(8.0);
+    #[cfg(target_os = "android")]
+    {
+        if ui.button("Allow access to shared Minecraft folders").clicked() {
+            crate::platform::request_storage_access();
+        }
+        theme::dim(ui, "Optional. Takes effect the next time RustBedrock starts.");
+        ui.add_space(8.0);
+    }
     theme::heading(ui, "Player");
     ui.horizontal(|ui| {
         ui.label("Offline name");

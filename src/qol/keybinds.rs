@@ -279,6 +279,12 @@ impl ChordState {
         out
     }
 
+    /// Ends every action but remembers which keys are down, so a chord can continue after its first
+    /// key opened a menu.
+    pub fn release_actions(&mut self) -> Transition {
+        Transition { pressed: vec![], released: std::mem::take(&mut self.active).into_keys().collect() }
+    }
+
     /// Called on focus loss so no key stays stuck.
     pub fn clear(&mut self) -> Transition {
         self.held.clear();

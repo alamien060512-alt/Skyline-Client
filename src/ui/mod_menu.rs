@@ -141,7 +141,7 @@ impl ModMenu {
         p.with_clip_rect(Rect::from_min_size(rect.min, vec2(w, 60.0))).galley(rect.min + vec2(12.0, 30.0), g, theme::DIM);
         let star = Rect::from_min_size(rect.right_top() + vec2(-28.0, 8.0), vec2(18.0, 18.0));
         let s = ui.interact(star, ui.scope_id().with(("fav", m.id)), Sense::click());
-        ui.painter().text(star.center(), Align2::CENTER_CENTER, if m.favorite { "★" } else { "☆" }, theme::font(16.0), if m.favorite { theme::ACCENT } else { theme::DIM });
+        theme::star(ui.painter(), star.center(), 7.0, m.favorite);
         if s.clicked() {
             m.favorite ^= true;
         }

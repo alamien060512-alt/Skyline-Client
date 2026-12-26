@@ -162,7 +162,7 @@ pub fn inventory(ctx: &egui::Context, g: &mut Game, st: &mut InGame, icons: &mut
                 });
             }
         });
-        if let Some(i) = hovered.filter(|_| editable && !ui.ctx().egui_wants_keyboard_input()) {
+        if let Some(i) = hovered.filter(|_| editable && !ui.ctx().text_edit_focused()) {
             const DIGITS: [Key; 9] = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9];
             ui.input(|inp| {
                 for (n, k) in DIGITS.iter().enumerate() {
@@ -243,7 +243,7 @@ pub fn schematics(ctx: &egui::Context, g: &mut Game, st: &mut InGame, files: &[P
             });
             ui.horizontal(|ui| {
                 for (c, l) in [(Color32::from_rgb(64, 166, 255), "missing"), (theme::DANGER, "wrong block"), (Color32::from_rgb(255, 150, 30), "wrong state"), (Color32::from_rgb(255, 60, 255), "extra")] {
-                    ui.colored_label(c, format!("■ {l}"));
+                    ui.colored_label(c, format!("• {l}"));
                 }
             });
             ui.label(RichText::new("Materials").strong());

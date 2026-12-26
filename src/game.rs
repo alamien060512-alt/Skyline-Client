@@ -137,6 +137,9 @@ pub struct Game {
     breaking: Option<(IVec3, f32)>,
     attack_held: bool,
     use_held: bool,
+    /// A press since the last tick, so clicks shorter than one tick still count.
+    use_queued: bool,
+    attack_queued: bool,
     use_cooldown: u8,
     pub left: Clicks,
     pub right: Clicks,
@@ -206,6 +209,8 @@ impl Game {
             breaking: None,
             attack_held: false,
             use_held: false,
+            use_queued: false,
+            attack_queued: false,
             use_cooldown: 0,
             left: Clicks::default(),
             right: Clicks::default(),
@@ -375,6 +380,7 @@ impl Game {
                     return true;
                 }
                 self.attack_held = true;
+                self.attack_queued = true;
                 self.left.push();
                 if self.left.count() as u32 <= self.rules().max_cps {
                     self.attack(ctx);
@@ -382,6 +388,7 @@ impl Game {
             }
             Action::Use => {
                 self.use_held = true;
+                self.use_queued = true;
                 self.right.push();
                 self.use_cooldown = 0;
             }
@@ -579,7 +586,7 @@ impl Game {
     }
 
     fn tick_breaking(&mut self, ctx: &mut Ctx<'_>) {
-        let Some((pos, face, _)) = self.target.filter(|_| self.attack_held && self.target_entity.is_none() && !self.player.spectator) else {
+        let Some((pos, face, _)) = self.target.filter(|_| (self.attack_held || self.attack_queued) && self.target_entity.is_none() && !self.player.spectator) else {
             self.stop_breaking();
             return;
         };
@@ -802,7 +809,7 @@ impl Game {
         self.retarget();
         if ctx.playing && !self.dead {
             self.tick_breaking(ctx);
-            if self.use_held {
+            if self.use_held || self.use_queued {
                 if self.use_cooldown == 0 {
                     self.use_item(ctx);
                     self.use_cooldown = 4;
@@ -814,6 +821,8 @@ impl Game {
             self.attack_held = false;
             self.use_held = false;
         }
+        self.use_queued = false;
+        self.attack_queued = false;
         self.send_movement(input, ctx);
         let radius = ctx.config.render_distance as i32;
         if let Backend::Single(s) = &mut self.backend {

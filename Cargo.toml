@@ -25,6 +25,8 @@ bedrock-protocol = { package = "bedrock-protocol-contract-1-26-60", git = "https
 bedrock-services = { git = "https://github.com/cinnabar-mc/bedrock-services", rev = "daf43f5f16f18e2e751a28c7842c59ae76b389c7", features = ["signaling-tokio"] }
 nethernet-tokio = { git = "https://github.com/cinnabar-mc/nethernet", rev = "22bd8877a1a75de41701c817309a25f9b0c707c6" }
 bedrock_auth = { git = "https://github.com/bedrock-crustaceans/bedrock-rs", rev = "ab7bb9521af078d4094c86da8b127d5f53cf0d31" }
+# Pinned: 0.14.12 defaults to P-384 keys, which the DTLS stack rejects ("Unsupported key_pair").
+rcgen = { version = "=0.14.10", default-features = false, features = ["ring", "pem"] }
 p384 = { version = "0.14", default-features = false, features = ["std", "ecdsa", "ecdh", "pkcs8"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 
@@ -70,6 +72,7 @@ log = "0.4"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = "0.11"
+egui-winit = { version = "0.38.1", default-features = false, features = ["clipboard"] }
 rfd = "0.17"
 
 [target.'cfg(target_os = "windows")'.dependencies]
@@ -81,6 +84,9 @@ android-activity = { version = "0.6", features = ["native-activity"] }
 winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }
 android_logger = "0.15"
 jni = "0.21"
+# The certificate verifier exposes types of the newer release.
+jni22 = { package = "jni", version = "0.22" }
+rustls-platform-verifier = "0.7"
 ndk-context = "0.1"
 
 [build-dependencies]

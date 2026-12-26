@@ -32,6 +32,11 @@ pub fn pick_files() -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
+/// URIs handed over while running; only Android delivers them this way.
+pub fn take_opened() -> Vec<String> {
+    vec![]
+}
+
 /// Registers `rustbedrock://` for the current user, and `minecraft://` only when nothing else
 /// (normally the official game) already handles it.
 #[cfg(windows)]

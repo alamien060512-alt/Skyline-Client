@@ -164,6 +164,7 @@ impl App {
                 save_servers(&paths, &s)?;
             }
         }
+        ctx.set_zoom_factor(config.gui_scale);
         let mut app = Self {
             watcher: Watcher::new(&paths),
             launcher: Launcher::for_platform(),
@@ -511,6 +512,11 @@ impl App {
         if !self.launcher.passed() {
             return;
         }
+        // Text fields own ordinary keys; function keys and Escape still work.
+        let function = key.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
+        if pressed && self.typing() && !function && key != "Escape" {
+            return;
+        }
         if self.menu.capture.active() {
             if pressed { self.menu.capture.press(key, &mut self.config) } else { self.menu.capture.release(&mut self.config) }
             self.dirty_config = Some(Instant::now());
@@ -563,7 +569,7 @@ impl App {
     }
 
     fn release_all(&mut self) {
-        let t = self.keys.clear();
+        let t = self.keys.release_actions();
         if let Some(g) = &mut self.game {
             t.released.iter().for_each(|a| g.release(*a));
         }
@@ -571,6 +577,7 @@ impl App {
 
     pub fn focus_lost(&mut self) {
         self.release_all();
+        self.keys.clear();
         if self.playing() && self.viewer.is_none() {
             self.ingame.panel = Some(Panel::Pause);
         }
@@ -663,7 +670,7 @@ impl App {
     }
 
     fn typing(&self) -> bool {
-        self.ctx.egui_wants_keyboard_input()
+        self.ctx.text_edit_focused()
     }
 
     fn toggle_mod_menu(&mut self) {
@@ -720,7 +727,7 @@ impl App {
         let (cam, env, scene, mod_draws) = self.compose(size);
         let mut actions = Vec::new();
         let ctx = self.ctx.clone();
-        let output = ctx.run_ui(input, |ui| self.ui(ui, &cam, size, dt, &mod_draws, &mut actions));
+        let mut output = ctx.run_ui(input, |ui| self.ui(ui, &cam, size, dt, &mod_draws, &mut actions));
         for a in actions {
             self.act(a);
         }
@@ -758,6 +765,7 @@ impl App {
         for id in &output.textures_delta.free {
             self.egui.free_texture(id);
         }
+        output.textures_delta.clear();
         self.render_video();
         if self.dirty_config.is_some_and(|t| t.elapsed() > Duration::from_secs(1)) {
             self.save_all();
@@ -769,6 +777,14 @@ impl App {
         (output.platform_output, shell)
     }
 
+    /// Keeps worlds and connections running while nothing is visible.
+    pub fn tick_hidden(&mut self) {
+        let dt = self.last.elapsed().as_secs_f64();
+        self.last = Instant::now();
+        self.poll();
+        self.update_game(dt.min(1.0));
+    }
+
     fn touch_input(&mut self) {
         if !cfg!(target_os = "android") {
             return;
@@ -776,7 +792,14 @@ impl App {
         let t = std::mem::take(&mut self.touch);
         if self.playing() {
             self.mouse_motion(t.look.x, t.look.y);
-            t.press.iter().for_each(|a| self.press(*a));
+            for a in &t.press {
+                // A tap hits a targeted entity and otherwise uses the held item.
+                let hit = *a == Action::Use && self.game.as_ref().is_some_and(|g| g.target_entity.is_some());
+                self.press(if hit { Action::Attack } else { *a });
+                if hit && let Some(g) = &mut self.game {
+                    g.release(Action::Attack);
+                }
+            }
             if let Some(g) = &mut self.game {
                 t.release.iter().for_each(|a| g.release(*a));
             }
@@ -794,6 +817,9 @@ impl App {
             }
         }
         self.touch = t;
+        if !self.playing() {
+            self.touch.reset();
+        }
     }
 
     fn update_game(&mut self, dt: f64) {
@@ -935,6 +961,9 @@ impl App {
     fn ui(&mut self, ui: &mut egui::Ui, cam: &Camera, size: (u32, u32), dt: f64, mod_draws: &[Draw], out: &mut Vec<UiAction>) {
         let ctx = ui.ctx().clone();
         let time = self.start.elapsed().as_secs_f64();
+        if self.game.is_none() {
+            theme::scrim(ui);
+        }
         if !self.launcher.passed() {
             for a in self.launcher.ui(ui, &self.logo) {
                 out.push(match a {
@@ -976,6 +1005,7 @@ impl App {
                 None => self.minimap = Some(ctx.load_texture("minimap", img, egui::TextureOptions::NEAREST)),
             }
         }
+        let debug = g.debug;
         if !g.hud_hidden {
             let mut d = HudData { game: g, keys: &self.keys, terrain: &self.terrain, icons: &mut self.icons, minimap: self.minimap.as_ref(), fps: self.fps, time, editing: self.hud_edit };
             if self.hud_edit {
@@ -983,7 +1013,7 @@ impl App {
                     self.hud_edit = false;
                     self.dirty_config = Some(Instant::now());
                 }
-            } else {
+            } else if !self.mod_menu.open && tab.is_none() && !debug {
                 hud::show(&ctx, &self.suite, &mut d, cam, mod_draws);
             }
             if !g.is_replay() || !g.chat.lines.is_empty() {
