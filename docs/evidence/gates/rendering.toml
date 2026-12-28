@@ -805,3 +805,10 @@ kind = "defect"
 paths = ["app/src/replay.rs", "crates/oreui/src/replays.rs"]
 summary = "Replays cannot be opened or exported on mobile or steered by touch, and no device is qualified."
 closes_when = "A phone opens, edits and exports a clip."
+
+[[gap]]
+id = "rendering-adreno-indirect-terrain"
+kind = "unverified"
+paths = ["crates/render/src/chunk/gpu/types.rs"]
+summary = "Indirect terrain draws on the proprietary Adreno Vulkan driver are an off-by-default test switch, untested on any device."
+closes_when = "Device captures on Adreno decide which draw path ships and the switch is removed."

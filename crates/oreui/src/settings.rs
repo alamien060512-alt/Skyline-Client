@@ -667,6 +667,10 @@ impl Content<'_, '_> {
         if id == SettingId::GraphicsApi && platform.backends().len() < 2 {
             return false;
         }
+        // Only Android's Adreno driver has the slow path this switch lifts.
+        if id == SettingId::FastTerrainTest && platform != Platform::Android {
+            return false;
+        }
         // The browser build has no pacing or GPU timing to drive it.
         if id == SettingId::DynamicResolution && cfg!(target_arch = "wasm32") {
             return false;

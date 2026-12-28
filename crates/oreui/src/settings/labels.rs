@@ -78,6 +78,8 @@ impl Content<'_, '_> {
             launcher::menu::settings_options::render_resolution::DESCRIPTION.to_owned()
         } else if id == SettingId::GraphicsApi {
             "Restart required. Auto checks driver stability before choosing an API. WGPU_BACKEND takes priority over this setting.".to_owned()
+        } else if id == SettingId::FastTerrainTest {
+            "Restart required. Tries the faster terrain drawing on Snapdragon phones. Turn it off if blocks disappear or the game closes.".to_owned()
         } else if id == SettingId::Vrr {
             "Automatic uses display detection. Choose On if variable refresh is enabled in your display and system settings, or Off to disable the VRR frame cap.".to_owned()
         } else if id == SettingId::ViewBobbing {
