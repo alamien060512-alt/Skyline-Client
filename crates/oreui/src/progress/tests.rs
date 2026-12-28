@@ -85,13 +85,20 @@ fn loading_logo_and_status_form_one_compact_centered_group() {
         })
         .unwrap()
         .bounds();
+    // The panel's rounded border is painted in strips; their union is its box.
     let panel = solids(&nodes)
         .into_iter()
-        .find(|(bounds, color)| {
-            *color == theme::NEUTRAL80.fill && bounds[2] - bounds[0] > rem * 20.0
+        .filter(|(bounds, color)| *color == theme::BORDER && bounds[2] - bounds[0] > rem * 20.0)
+        .map(|(bounds, _)| bounds)
+        .reduce(|a, b| {
+            [
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]
         })
-        .unwrap()
-        .0;
+        .unwrap();
     let gap = panel[1] - logo.max().y();
     assert!(
         gap >= 0.0 && gap <= rem * 2.4 + 0.01,

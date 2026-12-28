@@ -70,31 +70,9 @@ fn marketplace_browsing_is_hidden_with_or_without_an_account() {
 }
 
 #[test]
-fn desktop_preview_stays_between_the_identity_and_dressing_room_action() {
+fn brand_sits_above_the_buttons_and_the_footer_names_game_and_protocol() {
     let view = view();
-    let mut preview = None;
     let (_, hits, nodes) = paint(HashMap::new(), |c| {
-        preview = draw(c, &view, [1280.0, 720.0], None).unwrap();
-    });
-    let preview = preview.expect("desktop home shows the character");
-    let wardrobe = hits
-        .iter()
-        .find(|(action, _)| *action == MenuAction::Navigate(MenuScreen::DressingRoom))
-        .unwrap()
-        .1;
-    assert!(preview.control[0] >= wardrobe.min().x());
-    assert!(preview.control[2] <= wardrobe.max().x());
-    assert!(preview.control[3] < wardrobe.min().y());
-    assert!(preview.control[3] - preview.control[1] > 100.0);
-    let identity = nodes.iter().find(|node| matches!(node.visual(), UiVisual::Text { layout, .. }
-        if layout.glyphs().iter().map(|g| g.codepoint).collect::<String>().replace(' ', "") == "ActualPlayer")).unwrap();
-    assert!(identity.bounds().max().y() < preview.control[1]);
-}
-
-#[test]
-fn brand_sits_above_translucent_panels_and_footer_names_game_and_protocol() {
-    let view = view();
-    let (_, _, nodes) = paint(HashMap::new(), |c| {
         c.title_artwork = Some(IconRef {
             color_mask: None,
             page: 18,
@@ -115,12 +93,11 @@ fn brand_sits_above_translucent_panels_and_footer_names_game_and_protocol() {
             )
         })
         .unwrap();
-    let panels = nodes.iter().filter(|node| node.parent().is_none()
-        && matches!(node.visual(), UiVisual::Solid { color, .. } if color[..3] == NEUTRAL80.fill[..3] && color[3] < 255))
-        .collect::<Vec<_>>();
-    assert!(!panels.is_empty());
-    for panel in panels {
-        assert!(logo.bounds().max().y() < panel.bounds().min().y());
+    for screen in [MenuScreen::Play, MenuScreen::Servers] {
+        let action = MenuAction::Navigate(screen);
+        let button = hits.iter().find(|(found, _)| *found == action).unwrap().1;
+        assert!(logo.bounds().max().y() < button.min().y());
+        assert!((button.min().x() + button.max().x() - 1280.0).abs() < 0.5);
     }
     let text = nodes
         .iter()
@@ -141,7 +118,6 @@ fn brand_sits_above_translucent_panels_and_footer_names_game_and_protocol() {
         launcher::PRODUCT_NAME,
         launcher::PRODUCT_VERSION
     )));
-    assert!(text.contains(protocol::GAME_VERSION));
     assert!(text.contains(&format!(
         "Minecraft{}/Protocol{}",
         protocol::GAME_VERSION,
@@ -153,14 +129,12 @@ fn brand_sits_above_translucent_panels_and_footer_names_game_and_protocol() {
 fn compact_and_short_home_keep_all_actions_reachable() {
     let view = view();
     for size in [[480.0, 640.0], [480.0, 340.0], [960.0, 340.0]] {
-        let mut preview = None;
         let mut targets = Vec::new();
         let (scrolls, _, _) = paint(HashMap::new(), |c| {
             c.capture_focus = true;
-            preview = draw(c, &view, size, None).unwrap();
+            draw(c, &view, size, None).unwrap();
             targets = c.focus_hits.clone();
         });
-        assert!(preview.is_none(), "short screens prioritize usable actions");
         assert!(scrolls.is_empty(), "home actions fit without scrolling");
         for action in [
             MenuAction::Navigate(MenuScreen::Play),
@@ -219,18 +193,12 @@ fn signed_out_home_has_a_direct_sign_in_action() {
         .find(|(action, _)| *action == MenuAction::StartSignIn)
         .unwrap()
         .1;
-    let wardrobe = hits
+    let play = hits
         .iter()
-        .find(|(action, _)| *action == MenuAction::Navigate(MenuScreen::DressingRoom))
+        .find(|(action, _)| *action == MenuAction::Navigate(MenuScreen::Play))
         .unwrap()
         .1;
-    let friends = hits
-        .iter()
-        .find(|(action, _)| *action == MenuAction::Navigate(MenuScreen::Friends))
-        .unwrap()
-        .1;
-    assert!(signin.min().y() > wardrobe.max().y());
-    assert_eq!(signin.min().y(), friends.min().y());
+    assert!(signin.max().y() < play.min().y() && signin.max().x() < play.min().x());
     assert!(
         hits.iter()
             .any(|(action, _)| *action == MenuAction::Navigate(MenuScreen::Play))
@@ -305,12 +273,13 @@ fn update_ready_notice_leaves_quit_and_play_reachable() {
 }
 
 #[test]
-fn idle_realms_action_paints_the_same_button_face_as_servers() {
+fn every_main_and_bottom_button_paints_the_same_idle_face() {
     let view = view();
     let (_, hits, nodes) = paint(HashMap::new(), |c| {
         draw(c, &view, [1280.0, 720.0], None).unwrap();
     });
-    let visible_fills = |action| {
+    let visible_fills = |screen| {
+        let action = MenuAction::Navigate(screen);
         let area = hits.iter().find(|(found, _)| *found == action).unwrap().1;
         let mut fills = nodes
             .iter()
@@ -330,10 +299,9 @@ fn idle_realms_action_paints_the_same_button_face_as_servers() {
         fills.dedup();
         fills
     };
-    let servers = visible_fills(MenuAction::Navigate(MenuScreen::Servers));
+    let servers = visible_fills(MenuScreen::Servers);
     assert!(!servers.is_empty());
-    assert_eq!(
-        visible_fills(MenuAction::Navigate(MenuScreen::Social)),
-        servers
-    );
+    for screen in [MenuScreen::Play, MenuScreen::Social, MenuScreen::Settings] {
+        assert_eq!(visible_fills(screen), servers);
+    }
 }

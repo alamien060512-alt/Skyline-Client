@@ -104,7 +104,7 @@ pub(super) fn procedural_face(
     let motion = canvas.feedback(state, enabled, false, Kind::Button);
     let shadow = canvas.r(ELEVATION) * (1.0 - motion.press);
     let outer = [flow[0], flow[1] - shadow, flow[2], flow[3]];
-    canvas.fill(outer, role.border)?;
+    canvas.rounded(outer, theme::BUTTON_RADIUS, role.border)?;
     let edge = canvas.r(EDGE);
     let face = [
         outer[0] + edge,
@@ -112,8 +112,16 @@ pub(super) fn procedural_face(
         outer[2] - edge,
         outer[3] - edge - shadow,
     ];
-    canvas.fill([face[0], face[3], face[2], outer[3] - edge], role.shadow)?;
-    canvas.fill(face, motion.color(role.fill, role.hovered, role.pressed))?;
+    canvas.rounded(
+        [face[0], face[1], face[2], outer[3] - edge],
+        theme::BUTTON_RADIUS - EDGE,
+        role.shadow,
+    )?;
+    canvas.rounded(
+        face,
+        theme::BUTTON_RADIUS - EDGE,
+        motion.color(role.fill, role.hovered, role.pressed),
+    )?;
     if enabled {
         let specular = std::array::from_fn::<_, 2, _>(|index| {
             mix(

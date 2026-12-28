@@ -175,7 +175,7 @@ impl OreUiScreen {
             .clone()
             .filter(|_| self.look == Look::Originals);
         let mut editor = Canvas::for_frame(self, frame, originals.as_deref());
-        editor.appearance = theme::Appearance::from_dark(self.dark_mode);
+        editor.appearance = theme::Appearance::new(self.dark_mode, self.classic);
         editor.artwork = Some(artwork);
         editor.capture_focus = true;
         editor.surface = paint.surface;
@@ -226,7 +226,8 @@ impl Screen for OreUiScreen {
         let seconds = frame.now;
         let mut canvas = Canvas::for_frame(self, frame, originals.as_deref());
         self.dark_mode = view.settings_options.oreui_dark_mode();
-        canvas.appearance = theme::Appearance::from_dark(self.dark_mode);
+        self.classic = view.settings_options.classic_menus();
+        canvas.appearance = theme::Appearance::new(self.dark_mode, self.classic);
         canvas.offsets = offsets;
         canvas.artwork = Some(artwork);
         canvas.title_artwork = title_artwork;

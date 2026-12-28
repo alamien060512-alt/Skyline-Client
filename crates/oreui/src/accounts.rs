@@ -183,8 +183,10 @@ impl OreUiScreen {
             frame.nodes.truncate(rollback.0);
             *frame.next = rollback.1;
             let mut canvas = Canvas::for_frame(self, frame, originals.as_deref());
-            canvas.appearance =
-                super::theme::Appearance::from_dark(view.settings_options.oreui_dark_mode());
+            canvas.appearance = super::theme::Appearance::new(
+                view.settings_options.oreui_dark_mode(),
+                view.settings_options.classic_menus(),
+            );
             canvas.transitions = Some(&mut self.transitions);
             canvas.offsets = offsets.clone();
             let focused = super::modal::draw(&mut canvas, view, size, &picker)?;
@@ -244,10 +246,6 @@ mod tests {
         });
         let actions = hits.into_iter().map(|(action, _)| action).collect();
         (solids(&nodes), actions, rem)
-    }
-
-    fn near(a: [f32; 4], b: [f32; 4]) -> bool {
-        a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
     }
 
     #[test]
@@ -420,16 +418,16 @@ mod tests {
             .find(|(_, color)| *color == MENU_SECONDARY.fill)
             .expect("secondary face")
             .0;
-        let outline = [
-            profile[0] - edge,
-            profile[1] - edge,
-            profile[2] + edge,
-            profile[3] + 0.4 * rem + edge,
-        ];
+        let above = profile[1] - edge * 0.5;
+        let middle = (profile[0] + profile[2]) * 0.5;
         assert!(
             fills
                 .iter()
-                .any(|(b, color)| *color == MENU_SECONDARY.border && near(*b, outline)),
+                .any(|(b, color)| *color == MENU_SECONDARY.border
+                    && b[0] <= middle
+                    && middle < b[2]
+                    && b[1] <= above
+                    && above < b[3]),
             "{fills:?}"
         );
     }

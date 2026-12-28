@@ -50,7 +50,10 @@ impl OreUiScreen {
             close: Some(MenuAction::CloseExitDialog),
         };
         let mut canvas = Canvas::for_frame(self, frame, originals);
-        canvas.appearance = Appearance::from_dark(view.settings_options.oreui_dark_mode());
+        canvas.appearance = Appearance::new(
+            view.settings_options.oreui_dark_mode(),
+            view.settings_options.classic_menus(),
+        );
         canvas.transitions = Some(&mut self.transitions);
         modal::draw(&mut canvas, view, size, &dialog)?;
         Ok((canvas.hits, canvas.scrolls))

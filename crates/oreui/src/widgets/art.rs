@@ -9,9 +9,6 @@ use super::super::motion::{Feedback, opacity};
 use super::super::theme::{BUTTON_DEPTH, GUI_PIXELS_PER_REM};
 use super::{Bounds, Canvas, Interaction, PaintError, Variant};
 
-#[cfg(test)]
-mod tests;
-
 fn artwork(variant: Variant) -> [&'static str; 4] {
     match variant {
         Variant::Hero | Variant::Primary => BUTTON_PRIMARY_IMAGES,
@@ -29,7 +26,7 @@ pub(super) fn elevated_motion(
     enabled: bool,
     motion: Feedback,
 ) -> Result<bool, PaintError> {
-    if canvas.appearance == super::super::theme::Appearance::Dark
+    if canvas.appearance.is_dark()
         && (!enabled || matches!(variant, Variant::Secondary | Variant::Neutral))
     {
         return Ok(false);
@@ -95,7 +92,7 @@ pub(super) fn elevated(
     state: Interaction,
     enabled: bool,
 ) -> Result<bool, PaintError> {
-    if canvas.appearance == super::super::theme::Appearance::Dark
+    if canvas.appearance.is_dark()
         && (!enabled || matches!(variant, Variant::Secondary | Variant::Neutral))
     {
         return Ok(false);

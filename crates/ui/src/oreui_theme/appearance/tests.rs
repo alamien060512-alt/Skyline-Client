@@ -83,3 +83,21 @@ fn default_appearance_is_identity_and_dark_surfaces_are_idempotent() {
         }
     }
 }
+
+#[test]
+fn classic_menus_map_every_current_colour_to_exactly_one_previous_one() {
+    let pairs = super::classic::SOLIDS;
+    for (current, previous) in pairs {
+        for (other, mapped) in pairs {
+            assert!(
+                current != other || previous == mapped,
+                "{current:?} maps to both {previous:?} and {mapped:?}"
+            );
+        }
+        assert_eq!(Appearance::Classic.surface(*current), *previous);
+        assert_eq!(Appearance::Default.surface(*current), *current);
+    }
+    let classic = Appearance::Classic.role(PRIMARY_ROLE);
+    assert_eq!(classic.fill, [0x3c, 0x85, 0x27, 255]);
+    assert_eq!(classic.text, TEXT);
+}

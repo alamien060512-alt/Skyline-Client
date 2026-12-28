@@ -44,7 +44,7 @@ pub(in super::super) fn choice(
     let secondary = canvas.role(theme::SECONDARY);
     let down = motion.depression();
     let outer = [b[0], b[1] + canvas.r(0.4) * down, b[2], b[3]];
-    canvas.fill(outer, secondary.border)?;
+    canvas.rounded(outer, theme::BUTTON_RADIUS, secondary.border)?;
     let edge = canvas.r(EDGE);
     let face = [
         outer[0] + edge,
@@ -53,27 +53,31 @@ pub(in super::super) fn choice(
         outer[3] - edge - canvas.r(0.4) * (1.0 - down),
     ];
     if down < 1.0 {
-        canvas.fill(
-            [face[0], face[3], face[2], outer[3] - edge],
+        canvas.rounded(
+            [face[0], face[1], face[2], outer[3] - edge],
+            theme::BUTTON_RADIUS - EDGE,
             secondary.shadow,
         )?;
     }
-    canvas.fill(
+    canvas.rounded(
         face,
+        theme::BUTTON_RADIUS - EDGE,
         mix(
             motion.color(role.fill, role.hovered, role.pressed),
             role.fill,
             motion.selected,
         ),
     )?;
-    let specular = std::array::from_fn::<_, 2, _>(|index| {
-        mix(
-            role.specular[index],
-            role.specular_hovered[index],
-            motion.hover * (1.0 - motion.selected),
-        )
-    });
-    canvas.specular(face, specular[0], specular[1])?;
+    if canvas.appearance.is_classic() {
+        let [top, bottom] = std::array::from_fn(|index| {
+            mix(
+                role.specular[index],
+                role.specular_hovered[index],
+                motion.hover * (1.0 - motion.selected),
+            )
+        });
+        canvas.specular(face, top, bottom)?;
+    }
     let padding = canvas.r(CHOICE_PADDING);
     let width = (b[2] - b[0] - padding * 2.0).max(1.0);
     let height = canvas.measure_height(label, width, BODY)?;

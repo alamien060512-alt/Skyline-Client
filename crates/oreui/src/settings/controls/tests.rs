@@ -44,9 +44,8 @@ fn switch_thumb(nodes: &[ui::UiNode], rem: f32) -> Bounds {
     solids(nodes)
         .into_iter()
         .find_map(|(bounds, color)| {
-            (color == theme::SECONDARY.border
-                && (bounds[2] - bounds[0] - 3.2 * rem).abs() < 0.001
-                && (bounds[3] - bounds[1] - 3.2 * rem).abs() < 0.001)
+            // The rounded border's widest strip spans the whole thumb.
+            (color == theme::SECONDARY.border && (bounds[2] - bounds[0] - 3.2 * rem).abs() < 0.001)
                 .then_some(bounds)
         })
         .expect("the switch paints its fixed-size inner thumb")

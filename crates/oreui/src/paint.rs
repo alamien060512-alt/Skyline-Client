@@ -10,6 +10,7 @@ mod clip;
 mod editable;
 mod motion;
 mod reveal;
+mod rounded;
 #[cfg(test)]
 mod selection_tests;
 mod sprites;

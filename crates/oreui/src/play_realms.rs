@@ -4,13 +4,14 @@
 
 use super::grid::{Grid, space};
 use super::paint::{Bounds, Canvas};
-use super::theme::{BODY, NEUTRAL80, NEUTRAL100, SECONDARY_BUTTON, TEXT, TEXT_DARK, TEXT_DIMMER};
+use super::theme::{
+    BODY, NEUTRAL80, NEUTRAL100, PRIMARY_ROLE, SECONDARY_BUTTON, TEXT, TEXT_DARK, TEXT_DIMMER,
+};
 use super::widgets::{Variant, button, row, row_text, section_label, side_menu, tag};
 use launcher::menu::{MenuAction, MenuRealmCard, MenuView};
 use ui_engine::engine::screen::PaintError;
 
 /// Owner and invited tag fill.
-const PRIMARY_TINT: [u8; 4] = [0x6c, 0xc3, 0x49, 255];
 /// Closed and expired tag fill (needs the OreUI reference).
 const WARNING_TINT: [u8; 4] = [0xd0, 0x3c, 0x3c, 255];
 const PLAY_HEIGHT: f32 = 4.4;
@@ -178,7 +179,13 @@ fn draw_details(
         false,
     )? + space(canvas, 1);
     let owner_tag = if realm.member { "Invited" } else { "Owner" };
-    let mut x = tag(canvas, owner_tag, [left + pad, y], PRIMARY_TINT, TEXT_DARK)?;
+    let mut x = tag(
+        canvas,
+        owner_tag,
+        [left + pad, y],
+        PRIMARY_ROLE.fill,
+        TEXT_DARK,
+    )?;
     let open = realm.can_play();
     if !open {
         let state = if realm.expired { "Expired" } else { "Closed" };

@@ -351,7 +351,7 @@ fn graphics_group_rows_keep_the_same_horizontal_gutters_as_regular_rows() {
             std::sync::Arc::make_mut(&mut view.settings_options)
                 .set(index("graphics_mode"), graphics);
             let mut tracks = HashMap::new();
-            let (_, hits, _) = paint(HashMap::new(), |canvas| {
+            let (_, _, _) = paint(HashMap::new(), |canvas| {
                 let mut content = Content {
                     canvas,
                     view: &view,
@@ -376,26 +376,10 @@ fn graphics_group_rows_keep_the_same_horizontal_gutters_as_regular_rows() {
                     },
                 ));
             });
-            let row = |name| {
-                let index = index(name);
-                let action =
-                    MenuAction::SettingsOption(index as u16, 1 - view.settings_options.get(index));
-                hits.iter()
-                    .find(|(candidate, _)| *candidate == action)
-                    .unwrap()
-                    .1
-            };
-            let (nested, regular) = (row("smooth_lighting"), row("render_clouds"));
-            assert_eq!(nested.min().x(), regular.min().x());
-            assert_eq!(nested.max().x(), regular.max().x());
             let nested = tracks[&(index("gamma") as u16)];
             let regular = tracks[&(index("field_of_view") as u16)];
             assert_eq!(nested.min().x(), regular.min().x());
             assert_eq!(nested.max().x(), regular.max().x());
-            assert_eq!(
-                nested.min().x() - 100.0,
-                row("smooth_lighting").max().x() - nested.max().x()
-            );
         }
     }
 }

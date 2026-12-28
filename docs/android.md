@@ -60,8 +60,10 @@ adb install target/android/Skyline-*-arm64-v8a.apk
 
 Without `CINNABAR_ANDROID_KEYSTORE` the script signs with a test key in `target/android`. The
 Android CI workflow builds a test APK for pull requests that change `packaging/android/` or the
-release workflow, every six hours and on manual runs, and attaches it to the run. Each run uses its own key, so
-uninstall an earlier build (which clears its data) before installing a newer one.
+release workflow, every six hours and on manual runs, and attaches it to the run. Set the
+`ANDROID_KEYSTORE_BASE64` (a PKCS12 keystore with the alias `skyline`) and `ANDROID_KEYSTORE_PASSWORD`
+repository secrets so newer builds install over older ones. Without them each run uses its own key, and
+an earlier build must be uninstalled first, which clears its data.
 
 ## Profile an optimized APK
 

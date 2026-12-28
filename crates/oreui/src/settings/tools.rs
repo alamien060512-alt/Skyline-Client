@@ -70,7 +70,12 @@ impl Content<'_, '_> {
         Ok(())
     }
 
-    fn tool(&mut self, b: Bounds, action: MenuAction, icon: Icon) -> Result<(), PaintError> {
+    pub(super) fn tool(
+        &mut self,
+        b: Bounds,
+        action: MenuAction,
+        icon: Icon,
+    ) -> Result<(), PaintError> {
         let state = self.canvas.interaction(self.view, Some(action));
         if state.pressed || state.hovered {
             let role = theme::NEUTRAL80;

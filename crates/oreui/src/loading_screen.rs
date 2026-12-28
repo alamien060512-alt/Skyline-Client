@@ -49,7 +49,7 @@ impl OreUiScreen {
             .as_deref()
             .filter(|_| self.look == Look::Originals);
         let mut canvas = Canvas::for_frame(self, frame, originals);
-        canvas.appearance = theme::Appearance::from_dark(self.dark_mode);
+        canvas.appearance = theme::Appearance::new(self.dark_mode, self.classic);
         canvas.title_artwork = title_artwork;
         canvas.destination_icon = destination_icon;
         canvas.artwork = Some(artwork);

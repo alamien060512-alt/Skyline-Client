@@ -102,25 +102,19 @@ fn tab(
     } else {
         theme::NEUTRAL80
     };
-    canvas.fill(
-        b,
-        if state.pressed {
-            role.pressed
-        } else if state.hovered {
-            role.hovered
-        } else {
-            role.fill
-        },
-    )?;
-    canvas.frame(
-        b,
-        EDGE,
-        if state.focused {
-            theme::OUTLINE
-        } else {
-            theme::BORDER
-        },
-    )?;
+    let fill = if state.pressed {
+        role.pressed
+    } else if state.hovered {
+        role.hovered
+    } else {
+        role.fill
+    };
+    let border = if state.focused {
+        theme::OUTLINE
+    } else {
+        theme::BORDER
+    };
+    canvas.rounded_box(b, theme::BUTTON_RADIUS, border, fill)?;
     if selected {
         canvas.fill(
             [
