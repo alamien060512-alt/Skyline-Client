@@ -85,9 +85,21 @@ impl Content<'_, '_> {
         } else if id == SettingId::ViewBobbing {
             "Minimal bobs only the hand; Full also bobs the camera.".to_owned()
         } else if id == SettingId::CinnabarVisible {
-            "Let other Cinnabar players see a Cinnabar badge next to your name.".to_owned()
+            concat!(
+                "Let other ",
+                launcher::product_name!(),
+                " players see a ",
+                launcher::product_name!(),
+                " badge next to your name."
+            )
+            .to_owned()
         } else if id == SettingId::CinnabarBadges {
-            "Show Cinnabar badges beside player names and in the player list.".to_owned()
+            concat!(
+                "Show ",
+                launcher::product_name!(),
+                " badges beside player names and in the player list."
+            )
+            .to_owned()
         } else if id == SettingId::AutoUpdateEnabled {
             "Check and download updates in the background. Changing channels always checks immediately.".to_owned()
         } else if id == SettingId::InstallUpdatesOnQuit {

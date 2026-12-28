@@ -452,6 +452,7 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
             minecraft_import,
         )
         .with_language_assets(carriers.path.clone(), args.language.as_deref())
+        .requiring_sign_in()
     });
     client_packs::resource_packs::await_overlay_texture_device();
     let network = NetworkHandle::<PackApplication>::disconnected();

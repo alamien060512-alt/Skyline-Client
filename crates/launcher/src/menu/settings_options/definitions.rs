@@ -596,9 +596,9 @@ settings! {
         [(SettingPanel::Controller, 3)], [], None, None;
     SwapGamepadXyButtons => "swap_gamepad_xy_buttons", toggle("options.swapGamepadXY", false),
         [(SettingPanel::Controller, 4)], [], None, None;
-    CinnabarVisible => "cinnabar_visible", toggle("Show me as a Cinnabar player", true),
+    CinnabarVisible => "cinnabar_visible", toggle(concat!("Show me as a ", crate::product_name!(), " player"), true),
         [(SettingPanel::GeneralNetwork, 0)], [], None, None;
-    CinnabarBadges => "show_cinnabar_badges", toggle("Show Cinnabar badges", true),
+    CinnabarBadges => "show_cinnabar_badges", toggle(concat!("Show ", crate::product_name!(), " badges"), true),
         [(SettingPanel::GeneralNetwork, 1)], [], None, None;
     AutoUpdateEnabled => "auto_update_enabled", toggle("Check for updates automatically", super::super::updates::Preferences::DEFAULT.checks),
         [(SettingPanel::Updates, 1)], [], None, None;

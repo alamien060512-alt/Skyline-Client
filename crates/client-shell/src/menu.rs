@@ -438,6 +438,19 @@ impl MenuRuntime {
     }
 
     pub fn activate(&mut self, action: MenuAction) {
+        if matches!(
+            action,
+            MenuAction::PlaySaved(_)
+                | MenuAction::PlayFeatured(_)
+                | MenuAction::PlayRealm(_)
+                | MenuAction::PlayFriend(_)
+                | MenuAction::PlayLan(_)
+                | MenuAction::PlayLocalWorld(_)
+                | MenuAction::LocalWorld(_)
+        ) && self.ask_first_sign_in()
+        {
+            return;
+        }
         if self.dismiss_minecraft_import(action) {
             return;
         }
@@ -830,6 +843,9 @@ impl MenuRuntime {
 
     /// Queues a join to `address` for the session controller.
     pub fn request_connect(&mut self, address: String) {
+        if self.ask_first_sign_in() {
+            return;
+        }
         if self.external.is_some() {
             self.request_external_connect(address);
             return;

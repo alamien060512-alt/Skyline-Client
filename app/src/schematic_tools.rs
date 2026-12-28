@@ -4,6 +4,7 @@
 mod command;
 pub(crate) mod easy_place;
 mod files;
+mod ghosts;
 mod hologram;
 mod items;
 mod menu;
@@ -13,7 +14,7 @@ use std::{path::PathBuf, sync::Arc};
 use bevy::{prelude::*, time::Real};
 use chunk_pipeline::WorldStream;
 use client_interaction::movement::PhysicsCollisionRegistries;
-use client_presentation::local_player::LocalPlayerFrameCarrier;
+use client_presentation::{dropped_items::GhostBlocks, local_player::LocalPlayerFrameCarrier};
 use client_shell::menu::MenuRuntime;
 use client_shell::ui_resources::{UiPresentationResource, UiRuntimeResource};
 use client_state::ClientFrameSet;
@@ -60,6 +61,7 @@ pub(crate) struct SchematicTools {
     /// When the pinned list was last published; `None` while none is.
     pinned_at: Option<std::time::Duration>,
     panel: menu::Panel,
+    ghost_states: ghosts::Registry,
 }
 
 /// How often the pinned list counts the carried items again.
@@ -67,7 +69,10 @@ const PINNED_REFRESH: std::time::Duration = std::time::Duration::from_millis(500
 
 impl SessionScoped for SchematicTools {
     fn next_session(&mut self) -> Self {
-        Self::new(self.directory.clone())
+        let mut next = Self::new(self.directory.clone());
+        // The player's own choice, not something the session owns.
+        next.easy_place = self.easy_place;
+        next
     }
 }
 
@@ -86,6 +91,7 @@ impl SchematicTools {
             easy_place: false,
             pinned_at: None,
             panel: menu::Panel::default(),
+            ghost_states: ghosts::Registry::default(),
         }
     }
 
@@ -436,6 +442,7 @@ fn java_state(
 
 /// Installs the tools; `directory` holds the player's own schematics.
 pub(crate) fn configure(app: &mut App, directory: PathBuf) {
+    app.init_resource::<GhostBlocks>();
     app.insert_session_resource(SchematicTools::new(directory))
         .add_systems(
             Update,
@@ -458,6 +465,7 @@ fn drive(
     debug: Option<Res<crate::hud_tools::debug_overlay::DebugOverlayState>>,
     mut presentation: ResMut<UiPresentationResource>,
     mut runtime_menu: ResMut<MenuRuntime>,
+    mut ghosts: ResMut<GhostBlocks>,
 ) {
     let tools = &mut *tools;
     let (Some(stream), Some(collisions), Some(player)) = (
@@ -466,6 +474,7 @@ fn drive(
         frame.snapshot(),
     ) else {
         overlay.set(Layer::Schematic, Arc::default());
+        tools.ghost_states.publish(&mut ghosts, &Arc::default());
         menu::publish(&mut runtime_menu, Default::default());
         return;
     };
@@ -524,6 +533,11 @@ fn drive(
         _ => Arc::default(),
     };
     overlay.set(Layer::Schematic, vertices);
+    let shown = tools.loaded.as_ref().is_some_and(|loaded| loaded.visible);
+    let cells = shown.then(|| Arc::clone(tools.hologram.ghosts()));
+    tools
+        .ghost_states
+        .publish(&mut ghosts, &cells.unwrap_or_default());
     // F3 draws in the same place and goes first.
     if debug.is_some_and(|debug| debug.is_visible()) {
         tools.pinned_at = None;

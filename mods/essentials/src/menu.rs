@@ -185,6 +185,8 @@ impl Menu {
         let confirmed = std::mem::take(&mut self.confirm_reset);
         match target {
             Target::Tab(tab) => {
+                // Search results ignore the tab, so picking one ends the search.
+                self.search.clear();
                 self.tab = tab;
                 self.page = Page::Grid;
             }
@@ -392,6 +394,10 @@ impl Menu {
         let mut add = |target: Target| found.push((self.at(&target), target));
         if before.confirm_reset != now.confirm_reset {
             add(Target::ResetProfile);
+        }
+        // The box keeps what was typed, so an ended search has to empty it.
+        if before.searching && !now.searching {
+            add(Target::Search);
         }
         if now.page == Page::Share && (before.page != now.page || before.profile != now.profile) {
             add(Target::Code);

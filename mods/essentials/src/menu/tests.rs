@@ -115,6 +115,20 @@ fn search_covers_every_tab_and_names_or_descriptions() {
 }
 
 #[test]
+fn picking_a_tab_ends_a_search_on_screen_too() {
+    let mut hosted = Hosted::new();
+    let field = id(&hosted.menu, &Target::Search);
+    hosted.menu.typed(&field, "armor", false, &mut hosted.store);
+    hosted.sync();
+    hosted.press(&Target::Tab(2), 1.0);
+    assert!(hosted.names().len() > 1);
+    let empty = hosted.panel.controls.iter().any(|control| {
+        matches!(control, Control::Text { id: of, value, .. } if *of == field && value.is_empty())
+    });
+    assert!(empty, "the search box still shows the old text");
+}
+
+#[test]
 fn every_category_tab_has_modules() {
     let mut menu = Menu::default();
     let mut store = Store::default();
