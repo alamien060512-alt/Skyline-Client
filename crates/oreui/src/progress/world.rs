@@ -1,9 +1,9 @@
 use super::{Bounds, Canvas, LoadingStage, PaintError, theme, widgets};
 use crate::images::{OVERWORLD_BLOCK_IMAGE, dimensions};
 
-const TERRAIN_TINT: [[u8; 4]; 2] = [[18, 20, 24, 224], [25, 27, 32, 224]];
-const DIMENSION_TINT: [[u8; 4]; 2] = [[19, 20, 21, 246], [26, 27, 28, 244]];
-const SCENERY_TINT: [[u8; 4]; 2] = [[12, 14, 18, 160], [10, 12, 15, 182]];
+const TERRAIN_TINT: [[u8; 4]; 2] = [[8, 10, 14, 224], [12, 14, 16, 224]];
+const DIMENSION_TINT: [[u8; 4]; 2] = [[9, 10, 14, 246], [13, 14, 16, 244]];
+const SCENERY_TINT: [[u8; 4]; 2] = [[6, 8, 12, 160], [5, 7, 11, 182]];
 
 /// Pack backdrops remain visible under a quiet tint; connecting keeps its panorama treatment.
 pub(super) fn backdrop(

@@ -43,7 +43,7 @@ impl Frame {
         let bounds = if floating {
             let width = (size[0] - 10.0 * rem).min(120.0 * rem);
             let left = (size[0] - width) * 0.5;
-            [left, 3.2 * rem, left + width, size[1] - 3.2 * rem]
+            [left, 1.2 * rem, left + width, size[1] - 1.2 * rem]
         } else {
             [0.0, 0.0, size[0], size[1]]
         };
@@ -58,7 +58,7 @@ impl Frame {
 
     /// Where the scrolling columns end.
     pub(super) fn content_bottom(&self, rem: f32) -> f32 {
-        self.bounds[3] - if self.floating { 1.2 * rem } else { 0.0 }
+        self.bounds[3] - if self.floating { 0.6 * rem } else { 0.0 }
     }
 }
 

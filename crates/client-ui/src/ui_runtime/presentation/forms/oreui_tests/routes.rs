@@ -195,7 +195,8 @@ fn home_owns_oreui_actions_and_directional_focus() {
         );
         assert!(presentation.projections.menu_focus.contains(&action));
     }
-    assert!(presentation.preview.menu_preview.control.is_some());
+    // The quiet home leaves the character to the Dressing Room.
+    assert!(presentation.preview.menu_preview.control.is_none());
 }
 
 #[test]

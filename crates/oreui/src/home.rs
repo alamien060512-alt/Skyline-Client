@@ -85,7 +85,6 @@ fn draw_layout(
     let screen =
         canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, size[0], size[1]], None, true)?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
-    corners(canvas, view, size, portrait, layout)?;
     let centre = size[0] * 0.5;
     let logo = [
         centre - layout.logo[0] * 0.5,
@@ -106,6 +105,7 @@ fn draw_layout(
     }
     main_buttons(canvas, view, size, logo[3])?;
     utility_row(canvas, view, size, layout)?;
+    corners(canvas, view, size, portrait, layout)?;
     footer(canvas, size, layout)?;
     canvas.end_focus_region(screen);
     Ok(())
@@ -135,7 +135,7 @@ fn main_buttons(
         true,
     )?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
-    for (label, screen) in [("PLAY", MenuScreen::Play), ("SERVERS", MenuScreen::Servers)] {
+    for (label, screen) in [("Play", MenuScreen::Play), ("Servers", MenuScreen::Servers)] {
         let bounds = [left, y, left + width, y + height];
         glass(canvas, view, bounds, MenuAction::Navigate(screen))?;
         canvas.text_centred(label, bounds, SECONDARY_BUTTON, TEXT, false)?;
