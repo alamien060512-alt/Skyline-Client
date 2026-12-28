@@ -69,3 +69,31 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+
+  # Publishes what `main` built as a pre-release, so it can be downloaded without signing in.
+  release:
+    name: Release
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Skyline-{windows-x64-installer,android-arm64}
+          path: dist
+          merge-multiple: true
+      # A tag starting with "v" would start the packaging workflow.
+      - name: Publish and keep the newest five
+        run: |
+          gh release create "build-${GITHUB_SHA::9}" dist/*.exe dist/*.apk \
+            --target "$GITHUB_SHA" --prerelease --title "Skyline ${GITHUB_SHA::9}" \
+            --notes "Built from $GITHUB_SHA. Licence: https://github.com/$GH_REPO/blob/$GITHUB_SHA/LICENSE"
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq 'map(select(.tagName | startswith("build-"))) | sort_by(.createdAt) | reverse | .[5:][].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
