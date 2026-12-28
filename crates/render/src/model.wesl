@@ -95,42 +95,38 @@ fn animation_sample(material: MaterialGpu) -> FrameSample {
     return FrameSample(current, animation_frames(animation.frame_start + next_index), partial);
 }
 
-fn signed_i16(word: u32, high: bool) -> i32 {
-    if (high) { return bitcast<i32>(word) >> 16u; }
-    return bitcast<i32>(word << 16u) >> 16u;
-}
-
-fn packed_i16(words: u32, component: u32) -> i32 {
-    let word = model_templates(words + component / 2u);
-    return signed_i16(word, (component & 1u) != 0u);
-}
-
 fn packed_u16(words: u32, component: u32) -> u32 {
     let word = model_templates(words + component / 2u);
     return select(word & 0xffffu, word >> 16u, (component & 1u) != 0u);
 }
 
+// Sign-extends with integer subtraction rather than signed shifts of a bitcast word, one of the
+// constructs suspected of miscompiling on Adreno.
+fn packed_i16(words: u32, component: u32) -> i32 {
+    let half = packed_u16(words, component);
+    return i32(half) - i32((half & 0x8000u) << 1u);
+}
+
+// The turns select instead of branching or looping, which Adreno drivers are suspected of
+// miscompiling in vertex shaders.
 fn rotate_cross(position: vec3<f32>, transform: u32) -> vec3<f32> {
     let centered = position - vec3(0.5, 0.0, 0.5);
-    var rotated = centered;
-    switch transform & 3u {
-        case 1u: { rotated = vec3(-centered.z, centered.y, centered.x); }
-        case 2u: { rotated = vec3(-centered.x, centered.y, -centered.z); }
-        case 3u: { rotated = vec3(centered.z, centered.y, -centered.x); }
-        default: {}
-    }
-    return rotated + vec3(0.5, 0.0, 0.5);
+    let quarter = transform & 3u;
+    let swapped = select(centered.xz, centered.zx, (quarter & 1u) != 0u);
+    let x = select(swapped.x, -swapped.x, quarter == 1u || quarter == 2u);
+    let z = select(swapped.y, -swapped.y, quarter >= 2u);
+    return vec3(x, centered.y, z) + vec3(0.5, 0.0, 0.5);
 }
 
 /// Turns a template-space position by a model turn: its quarter turns about x (bits 2-3), each
 /// taking +y to +z about the block centre, then its quarter turns about y (bits 0-1) as
 /// `rotate_cross` makes them. Overlays turn to their face this way.
 fn rotate_model_turn(position: vec3<f32>, turn: u32) -> vec3<f32> {
-    var turned = position;
-    for (var x_turn = 0u; x_turn < ((turn >> 2u) & 3u); x_turn += 1u) {
-        turned = vec3(turned.x, 1.0 - turned.z, turned.y);
-    }
-    return rotate_cross(turned, turn);
+    let quarter = (turn >> 2u) & 3u;
+    let swapped = select(position.yz, position.zy, (quarter & 1u) != 0u);
+    let y = select(swapped.x, 1.0 - swapped.x, quarter == 1u || quarter == 2u);
+    let z = select(swapped.y, 1.0 - swapped.y, quarter >= 2u);
+    return rotate_cross(vec3(position.x, y, z), turn);
 }
 
 // Current lily-pad tessellator: unsigned wrapping position hash.
