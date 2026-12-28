@@ -81,6 +81,61 @@ fn every_overlay_face_turn_moves_corners_where_the_mesher_does() {
     }
 }
 
+/// The template decoders reading one uniform word, and a witness comparing both halves.
+fn decoder_shader() -> String {
+    let source = include_str!("../../src/model.wesl");
+    let start = source.find("fn packed_u16(").unwrap();
+    let end = source.find("fn rotate_cross(").unwrap();
+    format!("{}\n{DECODER_WITNESS}", &source[start..end])
+}
+
+#[test]
+fn template_halves_decode_as_signed_sixteen_bit_numbers() {
+    let Some(gpu) = Gpu::for_fixture("template_halves_decode_as_signed_sixteen_bit_numbers") else {
+        return;
+    };
+    let source = decoder_shader();
+    for [low, high] in [[0_i16, 1], [-1, 256], [i16::MAX, i16::MIN], [-256, -32767]] {
+        let word = u32::from(low as u16) | (u32::from(high as u16) << 16);
+        let words = [word as i32, i32::from(low), i32::from(high), 0];
+        let buffer = gpu.buffer(bytemuck::cast_slice(&words), wgpu::BufferUsages::UNIFORM);
+        let pixels = gpu.render(
+            &source,
+            "witness_vertex",
+            &[Draw {
+                fragment: "witness_fragment",
+                vertices: 0..3,
+                bindings: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: buffer.as_entire_binding(),
+                }],
+                blend: None,
+                write_depth: false,
+            }],
+        );
+        assert_eq!(
+            &pixels[(128 * 256 + 128) * 4..][..4],
+            &[0, 255, 0, 255],
+            "halves {low} {high}"
+        );
+    }
+}
+
+const DECODER_WITNESS: &str = r#"
+struct DecodeCase { word: u32, low: i32, high: i32, pad: i32 }
+@group(0) @binding(0) var<uniform> decode_case: DecodeCase;
+fn model_templates(index: u32) -> u32 { return decode_case.word; }
+struct WitnessOutput { @builtin(position) position: vec4<f32>, }
+@vertex fn witness_vertex(@builtin(vertex_index) index: u32) -> WitnessOutput {
+    let uv = vec2(f32((index << 1u) & 2u), f32(index & 2u));
+    return WitnessOutput(vec4(uv * 2.0 - vec2(1.0), 0.5, 1.0));
+}
+@fragment fn witness_fragment() -> @location(0) vec4<f32> {
+    let matches = packed_i16(0u, 0u) == decode_case.low && packed_i16(0u, 1u) == decode_case.high;
+    return select(vec4(1., 0., 0., 1.), vec4(0., 1., 0., 1.), matches);
+}
+"#;
+
 const WITNESS: &str = r#"
 struct TurnCase { corner: vec4<i32>, expected: vec4<i32>, turn: vec4<i32> }
 @group(0) @binding(0) var<uniform> turn_case: TurnCase;
