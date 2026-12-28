@@ -36,26 +36,6 @@ Minecraft files; it downloads Mojang's public resource pack after you accept the
 | **Custom skins** | See [docs/custom-skins.md](docs/custom-skins.md). |
 | **Mods** *(preview)* | See [the mod guide](docs/modding/src/appendix/paired-mods.md). |
 
-## Gallery
-
-| Main menu | Dressing room |
-| --- | --- |
-| ![Main menu](docs/gallery/main-menu.jpg) | ![Dressing room](docs/gallery/dressing-room.jpg) |
-
-| HUD modules | Schematic preview |
-| --- | --- |
-| ![HUD modules](docs/gallery/hud-modules.jpg) | ![Schematic preview](docs/gallery/schematic-preview.jpg) |
-
-| Replays | Replay viewer |
-| --- | --- |
-| ![Replays](docs/gallery/replays.jpg) | ![Replay viewer](docs/gallery/replay-viewer.jpg) |
-
-| Shaders in a server lobby | Android |
-| --- | --- |
-| ![Shaders in a server lobby](docs/gallery/shaders-lobby.jpg) | ![Android](docs/gallery/android-village.jpg) |
-
-![Sunset on Android](docs/gallery/android-sunset.jpg)
-
 ## Build from source
 
 ```sh
