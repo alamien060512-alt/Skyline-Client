@@ -164,8 +164,8 @@ use gpu::layout::{
 };
 #[cfg(test)]
 use gpu::layout::{ArenaGrowthError, plan_arena_growth};
-#[cfg(test)]
 pub use gpu::types::allow_adreno_indirect_terrain;
+#[cfg(test)]
 use gpu::types::direct_stream_addresses;
 use gpu::types::{
     ArenaAllocation, ChunkDepthLiquidIndirectBatches, ChunkDrawMode, ChunkIndirectBatch,
