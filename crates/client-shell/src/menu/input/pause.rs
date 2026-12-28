@@ -9,16 +9,18 @@ use launcher::menu::{
 use semantic_input::PhysicalControl;
 
 impl MenuRuntime {
-    /// Opens pause on a fresh Escape or controller Start, draining the frame's keyboard messages.
+    /// Opens pause on a fresh Escape, platform Back or controller Start, draining the frame's keyboard messages.
     ///
-    /// Screens that own input consume their Escape before the menu runs. Nothing consumes Start,
-    /// so it opens pause only while `world_owns_input` and no gameplay action is bound to it.
+    /// Screens that own input consume their Escape or Back before the menu runs. Nothing consumes
+    /// Start, so it opens pause only while `world_owns_input` and no gameplay action is bound to
+    /// it. `back` is a fresh Back no screen took; Android sends it for some keyboards' Esc too.
     pub(super) fn open_pause_from_input(
         &mut self,
         keys: &ButtonInput<KeyCode>,
         keyboard_messages: &mut MessageReader<KeyboardInput>,
         gamepads: &Query<&Gamepad>,
         world_owns_input: bool,
+        back: bool,
     ) -> bool {
         let escape = escape_pressed(keys, keyboard_messages);
         let start = world_owns_input
@@ -28,10 +30,11 @@ impl MenuRuntime {
         if start {
             self.nav.input_mode = MenuInputMode::Gamepad;
         }
-        if escape || start {
+        let pause = escape || start || (back && world_owns_input);
+        if pause {
             self.open_pause();
         }
-        escape || start
+        pause
     }
 
     /// Returns to the world on Start while pause itself is on top, not a screen or prompt over it.
@@ -251,6 +254,30 @@ mod tests {
             .app
             .insert_resource(crate::ui_resources::FrameInputOwner(Scene::Gameplay));
         fixture.tap(GamepadButton::Start);
+        assert_eq!(fixture.menu().scene(), Some(MenuScreen::Pause));
+    }
+
+    #[test]
+    fn a_platform_back_no_screen_took_pauses_the_world() {
+        let mut fixture = Fixture::new();
+        fixture
+            .app
+            .insert_resource(crate::ui_resources::FrameInputOwner(Scene::Chat));
+        let back = |fixture: &mut Fixture| {
+            let mut mouse = fixture
+                .app
+                .world_mut()
+                .resource_mut::<ButtonInput<MouseButton>>();
+            mouse.reset_all();
+            mouse.press(crate::physical_input::PLATFORM_BACK);
+            fixture.app.update();
+        };
+        back(&mut fixture);
+        assert_eq!(fixture.menu().scene(), None);
+        fixture
+            .app
+            .insert_resource(crate::ui_resources::FrameInputOwner(Scene::Gameplay));
+        back(&mut fixture);
         assert_eq!(fixture.menu().scene(), Some(MenuScreen::Pause));
     }
 

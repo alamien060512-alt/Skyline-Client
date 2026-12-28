@@ -454,7 +454,14 @@ pub fn drive_menu_input(
             && !(runtime.as_ref()).is_some_and(|runtime| {
                 presentation.absorbs_gameplay_input(&player_runtime, runtime, &*menu)
             });
-        if menu.open_pause_from_input(&keys, &mut keyboard_messages, &gamepads, world_owns_input) {
+        let back = mouse_buttons.just_pressed(crate::physical_input::PLATFORM_BACK);
+        if menu.open_pause_from_input(
+            &keys,
+            &mut keyboard_messages,
+            &gamepads,
+            world_owns_input,
+            back,
+        ) {
             modifiers.capture_pressed(&keys);
             crate::physical_input::release_cursor(&mut cursor);
             keys.reset_all();
