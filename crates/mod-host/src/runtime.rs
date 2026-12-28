@@ -478,13 +478,16 @@ impl Instance {
             return Ok(CallbackOutcome::Deferred);
         }
         let world_entry = fuel == FRAME_FUEL && self.world_entry.available(self.store.data());
-        let limit = if world_entry {
+        // A press or typing in a panel redraws it on top of the frame's usual work, and running
+        // out restarts the guest, which the player sees as the panel forgetting where it was.
+        let roomy = world_entry || (fuel == FRAME_FUEL && self.store.data().controls.has_input());
+        let limit = if roomy {
             crate::WORLD_ENTRY_FRAME_FUEL
         } else {
             fuel
         };
         let allowance = self.callback_budget.as_ref().map_or(Some(limit), |budget| {
-            if world_entry {
+            if roomy {
                 budget
                     .reserve_world_entry_frame()
                     .or_else(|| budget.reserve(fuel))

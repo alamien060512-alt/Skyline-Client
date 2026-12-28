@@ -651,9 +651,9 @@ pub const MODULES: &[Module] = &[
         Category::Player,
         "menu",
         "Menu",
-        "The key, colors and glass of this menu",
+        "The key and colors of this menu",
         &[
-            key("key", "Open key", "ShiftRight"),
+            key("key", "Open key", "KeyK"),
             choice("accent", "Accent", 5, COLOR_NAMES),
             slider("blur", "Background blur", 6.0, 0.0, 24.0, 1.0),
             choice("text", "HUD text", 0, COLOR_NAMES),

@@ -160,12 +160,12 @@ mod tests {
         assert!(all.sky.is_some() && all.paperdoll == Some(true));
         assert_eq!(all.tab_list.map(|list| list.rows), Some(20));
         assert_eq!(all.item_pose, Some((0.0, false, true)));
-        assert_eq!(all.reserved, ["KeyB", "KeyC", "KeyM", "ShiftRight"]);
+        assert_eq!(all.reserved, ["KeyB", "KeyC", "KeyK", "KeyM"]);
         let none = Overrides::of(&profile, &|_| false);
         assert_eq!(
             none,
             Overrides {
-                reserved: vec!["ShiftRight".into()],
+                reserved: vec!["KeyK".into()],
                 ..Default::default()
             }
         );

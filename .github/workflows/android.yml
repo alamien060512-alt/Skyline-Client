@@ -58,6 +58,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # The release build does not fit beside the runner's preinstalled toolchains.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
       - uses: dtolnay/rust-toolchain@1.99.0
         with:
           targets: aarch64-linux-android

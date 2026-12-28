@@ -269,6 +269,11 @@ impl ControlState {
         }
     }
 
+    /// Whether this frame brings the open panel a press or typed text.
+    pub(super) fn has_input(&self) -> bool {
+        self.open && (!self.frame.events.is_empty() || !self.field_events.is_empty())
+    }
+
     /// Starts a callback's import budget without changing retained controls or pending output.
     pub(super) fn reset_budget(&mut self) {
         self.reads = 0;
