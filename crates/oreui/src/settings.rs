@@ -667,6 +667,10 @@ impl Content<'_, '_> {
         if id == SettingId::GraphicsApi && platform.backends().len() < 2 {
             return false;
         }
+        // Badges come from a service this build never connects to.
+        if matches!(id, SettingId::CinnabarVisible | SettingId::CinnabarBadges) {
+            return false;
+        }
         // Only Android's Adreno driver has the slow path this switch lifts.
         if id == SettingId::FastTerrainTest && platform != Platform::Android {
             return false;

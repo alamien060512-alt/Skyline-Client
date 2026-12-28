@@ -1,4 +1,4 @@
-//! The menu's panel document.
+//! The menu's panel document, laid out like the client's settings screens.
 
 use super::{Category, Menu, PROFILES, TABS, Target};
 use crate::config::Store;
@@ -9,14 +9,21 @@ use crate::widgets::{
 };
 use serde_json::{Value as Json, json};
 
+/// The settings screens' header, body, raised and edge colors, and the dark text on the header.
+const HEADER: Rgba = [0.902, 0.91, 0.922, 1.0];
+const BODY: Rgba = [0.192, 0.196, 0.2, 0.97];
+const PANEL: Rgba = [0.282, 0.286, 0.29, 1.0];
+const EDGE: Rgba = [0.118, 0.118, 0.122, 1.0];
+const HEADER_TEXT: Rgba = [0.118, 0.118, 0.122, 1.0];
+const HEADER_HEIGHT: f64 = 32.0;
 const WINDOW: [f64; 2] = [500.0, 300.0];
 /// The window with its margin, which small screens shrink to fit.
 const REFERENCE: [f64; 2] = [520.0, 316.0];
 /// Where the content right of the tabs starts, and its size.
 const CONTENT: [f64; 2] = [112.0, 40.0];
 const CONTENT_SIZE: [f64; 2] = [380.0, 252.0];
-const TILE: [f64; 2] = [124.0, 56.0];
-const COLUMNS: usize = 3;
+const TILE: [f64; 2] = [372.0, 34.0];
+const COLUMNS: usize = 1;
 const OPTION_HEIGHT: f64 = 24.0;
 const HOVER: Rgba = [1.0, 1.0, 1.0, 0.09];
 /// The knob of a switch that is off.
@@ -57,8 +64,8 @@ fn caption(index: usize, offset: [f64; 2], size: [f64; 2], label: &str) -> Json 
         offset,
         size,
         numbered(vec![
-            plate([0.0, 0.0], size, 5.0, CARD),
-            hover(index, size, 5.0),
+            plate([0.0, 0.0], size, 0.0, CARD),
+            hover(index, size, 0.0),
             centered(label, [0.0, 0.0], size, 0.75, TEXT),
         ]),
     )
@@ -70,19 +77,19 @@ fn switch(offset: [f64; 2], on: &str, off: &str) -> Json {
         offset,
         SWITCH,
         numbered(vec![
-            shown(plate([0.0, 0.0], SWITCH, 6.0, TRACK), off),
+            shown(plate([0.0, 0.0], SWITCH, 0.0, TRACK), off),
             shown(
                 group(
                     [0.0, 0.0],
                     SWITCH,
                     numbered(vec![
-                        accent([0.0, 0.0], SWITCH, 6.0, "#accent"),
-                        plate([13.5, 1.5], [9.0, 9.0], 4.5, [1.0; 4]),
+                        accent([0.0, 0.0], SWITCH, 0.0, "#accent"),
+                        plate([13.5, 1.5], [9.0, 9.0], 0.0, [1.0; 4]),
                     ]),
                 ),
                 on,
             ),
-            shown(plate([1.5, 1.5], [9.0, 9.0], 4.5, REST), off),
+            shown(plate([1.5, 1.5], [9.0, 9.0], 0.0, REST), off),
         ]),
     )
 }
@@ -136,15 +143,15 @@ pub(super) fn panel(menu: &Menu, store: &Store) -> Json {
 fn repeated() -> Vec<(&'static str, Json)> {
     vec![
         ("row", row_plate(0.0)),
-        ("off", plate([0.0, 0.0], SWITCH, 6.0, TRACK)),
-        ("on", plate([0.0, 0.0], SWITCH, 6.0, [1.0; 4])),
-        ("knob", plate([13.5, 1.5], [9.0, 9.0], 4.5, [1.0; 4])),
-        ("rest", plate([1.5, 1.5], [9.0, 9.0], 4.5, REST)),
-        ("cap", plate([0.0, 0.0], CAPTION, 5.0, CARD)),
-        ("over", plate([0.0, 0.0], CAPTION, 5.0, HOVER)),
-        ("track", plate([0.0, 7.0], [150.0, 4.0], 2.0, TRACK)),
-        ("fill", plate([0.0, 7.0], [150.0, 4.0], 2.0, [1.0; 4])),
-        ("number", plate([0.0, 0.0], [34.0, 18.0], 5.0, HOVER)),
+        ("off", plate([0.0, 0.0], SWITCH, 0.0, TRACK)),
+        ("on", plate([0.0, 0.0], SWITCH, 0.0, [1.0; 4])),
+        ("knob", plate([13.5, 1.5], [9.0, 9.0], 0.0, [1.0; 4])),
+        ("rest", plate([1.5, 1.5], [9.0, 9.0], 0.0, REST)),
+        ("cap", plate([0.0, 0.0], CAPTION, 0.0, CARD)),
+        ("over", plate([0.0, 0.0], CAPTION, 0.0, HOVER)),
+        ("track", plate([0.0, 7.0], [150.0, 4.0], 0.0, TRACK)),
+        ("fill", plate([0.0, 7.0], [150.0, 4.0], 0.0, [1.0; 4])),
+        ("number", plate([0.0, 0.0], [34.0, 18.0], 0.0, HOVER)),
     ]
     .into_iter()
     .map(|(name, mut plate)| {
@@ -163,26 +170,25 @@ fn row_plate(y: f64) -> Json {
     plate(
         [0.0, y],
         [CONTENT_SIZE[0] - 6.0, OPTION_HEIGHT - 3.0],
-        6.0,
-        [1.0, 1.0, 1.0, 0.045],
+        0.0,
+        PANEL,
     )
 }
 
-/// The glass window: tabs, search, and one of the grid, an option page or the share page.
+/// The window: a light header over tabs and one of the module list, an option page or the share
+/// page.
 fn window(menu: &Menu) -> Json {
-    let glass = json!({"type":"custom","renderer":"cinnabar_glass","size":WINDOW,"radius":14,
-        "blur":18,"saturation":1.25,"brightness":0.7,"color":[0.05,0.06,0.1,0.62],
-        "border_color":[1,1,1,0.14],"highlight_color":[1,1,1,0.2],
-        "anchor_from":"top_left","anchor_to":"top_left"});
     let mut controls = vec![
-        glass,
+        plate([0.0, 0.0], WINDOW, 0.0, EDGE),
+        plate([1.0, 1.0], [WINDOW[0] - 2.0, WINDOW[1] - 2.0], 0.0, BODY),
+        plate([1.0, 1.0], [WINDOW[0] - 2.0, HEADER_HEIGHT], 0.0, HEADER),
         plate(
-            [104.0, 12.0],
-            [1.0, WINDOW[1] - 24.0],
-            0.5,
-            [1.0, 1.0, 1.0, 0.1],
+            [104.0, HEADER_HEIGHT + 1.0],
+            [1.0, WINDOW[1] - HEADER_HEIGHT - 2.0],
+            0.0,
+            EDGE,
         ),
-        text("Essentials", [14.0, 13.0], 1.15, TEXT),
+        text("HUD Modules", [10.0, 12.0], 0.95, HEADER_TEXT),
     ];
     controls.extend(tabs(menu));
     controls.extend(header(menu));
@@ -224,10 +230,10 @@ fn tabs(menu: &Menu) -> Vec<Json> {
                 size,
                 numbered(vec![
                     shown(
-                        accent([0.0, 0.0], size, 6.0, "#accent_soft"),
+                        accent([0.0, 0.0], size, 0.0, "#accent_soft"),
                         &format!("#tab_{tab}"),
                     ),
-                    hover(index, size, 6.0),
+                    hover(index, size, 0.0),
                     text(name, [9.0, 6.0], 0.8, TEXT),
                 ]),
             )
@@ -249,12 +255,12 @@ fn tabs(menu: &Menu) -> Vec<Json> {
             offset,
             size,
             numbered(vec![
-                plate([0.0, 0.0], size, 5.0, CARD),
+                plate([0.0, 0.0], size, 0.0, CARD),
                 shown(
-                    accent([0.0, 0.0], size, 5.0, "#accent_soft"),
+                    accent([0.0, 0.0], size, 0.0, "#accent_soft"),
                     &format!("#profile_{profile}"),
                 ),
-                hover(index, size, 5.0),
+                hover(index, size, 0.0),
                 centered(&(profile + 1).to_string(), [0.0, 0.0], size, 0.75, TEXT),
             ]),
         ));
@@ -278,8 +284,8 @@ fn header(menu: &Menu) -> Vec<Json> {
             [CONTENT[0], 12.0],
             size,
             numbered(vec![
-                plate([0.0, 0.0], size, 6.0, CARD),
-                hover(search, size, 6.0),
+                plate([0.0, 0.0], size, 0.0, BODY),
+                hover(search, size, 0.0),
                 shown(
                     text("Search modules", [9.0, 6.0], 0.8, MUTED),
                     "#search_empty",
@@ -292,7 +298,7 @@ fn header(menu: &Menu) -> Vec<Json> {
             [WINDOW[0] - 32.0, 12.0],
             [20.0, 20.0],
             numbered(vec![
-                plate([0.0, 0.0], [20.0, 20.0], 6.0, CARD),
+                plate([0.0, 0.0], [20.0, 20.0], 0.0, CARD),
                 json!({"type":"custom","renderer":"cinnabar_vector_path","size":[8,8],
                     "view_box":[0,0,8,8],"paths":[[[0.5,0.5],[7.5,7.5]],[[7.5,0.5],[0.5,7.5]]],
                     "stroke_width":1.3,"closed":false,"color":TEXT}),
@@ -301,24 +307,24 @@ fn header(menu: &Menu) -> Vec<Json> {
     ]
 }
 
-/// The template of one module tile. The whole tile opens the module's page.
+/// The template of one module row. The whole row opens the module's page.
 fn tile() -> Json {
-    let size = [TILE[0] - 6.0, TILE[1] - 6.0];
+    let size = [TILE[0], TILE[1] - 3.0];
     let field = |name: &str| format!("#item_{name}");
-    let mut description = text("#item_description", [9.0, 21.0], 0.58, MUTED);
-    description["size"] = json!([size[0] - 16.0, 16.0]);
+    let mut description = text("#item_description", [10.0, 18.0], 0.58, MUTED);
+    description["size"] = json!([size[0] - 90.0, 10.0]);
     json!({"namespace":"essentials_tile","root":{"type":"panel","size":TILE,"controls":numbered(vec![
         button("mod.item:open", [0.0, 0.0], size, numbered(vec![
-            plate([0.0, 0.0], size, 8.0, CARD),
-            shown(accent([0.0, 0.0], size, 8.0, "#accent_soft"), &field("toggle_toggle_enabled")),
-            bind(plate([0.0, 0.0], size, 8.0, HOVER), &[(&field("open_hover"), "#alpha")]),
-            text("#item_name", [9.0, 7.0], 0.8, TEXT),
+            plate([0.0, 0.0], size, 0.0, PANEL),
+            shown(accent([0.0, 0.0], [3.0, size[1]], 0.0, "#accent"), &field("toggle_toggle_enabled")),
+            bind(plate([0.0, 0.0], size, 0.0, HOVER), &[(&field("open_hover"), "#alpha")]),
+            text("#item_name", [10.0, 6.0], 0.8, TEXT),
             description,
         ])),
-        button("mod.item:toggle", [size[0] - 34.0, size[1] - 18.0], [30.0, 16.0], numbered(vec![
+        button("mod.item:toggle", [size[0] - 36.0, 7.0], [30.0, 16.0], numbered(vec![
             switch([3.0, 2.0], &field("toggle_toggle_enabled"), &field("toggle_toggle_disabled")),
         ])),
-        button("mod.item:pin", [size[0] - 18.0, 3.0], [15.0, 15.0], numbered(vec![
+        button("mod.item:pin", [size[0] - 58.0, 8.0], [15.0, 15.0], numbered(vec![
             shown(star([3.0, 3.0], 9.0, false, MUTED), &field("pin_toggle_disabled")),
             shown(star([3.0, 3.0], 9.0, true, [1.0, 0.82, 0.3, 1.0]), &field("pin_toggle_enabled")),
         ])),
@@ -389,7 +395,7 @@ fn option_control(index: usize, kind: Kind, y: f64) -> Json {
             [right - 34.0, y],
             [34.0, 18.0],
             numbered(vec![
-                hover(index, [34.0, 18.0], 6.0),
+                hover(index, [34.0, 18.0], 0.0),
                 switch(
                     [5.0, 3.0],
                     &format!("#row_{index}_toggle_enabled"),
@@ -408,7 +414,7 @@ fn option_control(index: usize, kind: Kind, y: f64) -> Json {
                         [0.0, 0.0],
                         track,
                         numbered(vec![
-                            plate([0.0, 7.0], [track[0], 4.0], 2.0, TRACK),
+                            plate([0.0, 7.0], [track[0], 4.0], 0.0, TRACK),
                             bind(
                                 accent([0.0, 7.0], [track[0], 4.0], 2.0, "#accent"),
                                 &[(&format!("#row_{index}_fill"), "#size_binding_x")],
@@ -420,7 +426,7 @@ fn option_control(index: usize, kind: Kind, y: f64) -> Json {
                         [156.0, 0.0],
                         [34.0, 18.0],
                         numbered(vec![
-                            hover(index, [34.0, 18.0], 5.0),
+                            hover(index, [34.0, 18.0], 0.0),
                             centered(
                                 &format!("#row_{index}_value"),
                                 [0.0, 0.0],
@@ -466,8 +472,8 @@ fn share(menu: &Menu) -> Json {
             [0.0, 40.0],
             [width, 26.0],
             numbered(vec![
-                plate([0.0, 0.0], [width, 26.0], 6.0, CARD),
-                hover(code, [width, 26.0], 6.0),
+                plate([0.0, 0.0], [width, 26.0], 0.0, CARD),
+                hover(code, [width, 26.0], 0.0),
                 group([0.0, 0.0], [width, 26.0], vec![named("value", value)]),
             ]),
         ),
@@ -487,7 +493,7 @@ fn editor(menu: &Menu) -> Json {
     let size = [330.0, 28.0];
     json!({"type":"panel","size":size,"anchor_from":"top_middle","anchor_to":"top_middle",
     "offset":[0, 24],"controls":numbered(vec![
-        plate([0.0, 0.0], size, 8.0, [0.05, 0.06, 0.1, 0.85]),
+        plate([0.0, 0.0], size, 0.0, [0.05, 0.06, 0.1, 0.85]),
         text("Drag to move, scroll to resize", [12.0, 10.0], 0.78, TEXT),
         caption(menu.at(&Target::ResetPlaces), [size[0] - 134.0, 5.0], [72.0, 18.0], "Reset places"),
         caption(menu.at(&Target::Done), [size[0] - 56.0, 5.0], [50.0, 18.0], "Done"),

@@ -266,6 +266,8 @@ fn every_available_video_row_can_be_reached_from_its_tab() {
                 SettingId::BorderlessFullscreen
                     | SettingId::GraphicsApi
                     | SettingId::FastTerrainTest
+                    | SettingId::CinnabarVisible
+                    | SettingId::CinnabarBadges
             ) {
                 continue;
             }

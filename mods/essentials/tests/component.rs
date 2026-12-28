@@ -163,11 +163,11 @@ impl Client {
 
     /// Turns modules on through the menu.
     fn enable(&mut self, names: &[&str]) {
-        self.press("ShiftRight");
+        self.press("KeyK");
         for name in names {
             self.click(name, 1.0);
         }
-        self.press("ShiftRight");
+        self.press("KeyK");
     }
 
     /// Presses the panel control labelled `label`.
@@ -265,24 +265,18 @@ fn widgets_show_what_the_client_reports_within_the_frame_budget() {
 }
 
 #[test]
-fn right_shift_opens_the_menu_and_its_switches_act_and_persist() {
+fn the_menu_key_opens_the_menu_and_its_switches_act_and_persist() {
     let mut client = Client::new();
     client.frames(4);
-    assert!(
-        client
-            .host
-            .reserved_keys()
-            .iter()
-            .any(|key| key == "ShiftRight")
-    );
-    client.press("ShiftRight");
+    assert!(client.host.reserved_keys().iter().any(|key| key == "KeyK"));
+    client.press("KeyK");
     assert!(client.host.panel_open());
     client.click("Fullbright", 1.0);
     client.click("Weather Changer", 1.0);
     client.click("Zoom", 1.0);
     assert!(client.host.fullbright());
     assert_eq!(client.host.weather_override(), Some([0.0, 0.0]));
-    client.press("ShiftRight");
+    client.press("KeyK");
     assert!(!client.host.panel_open());
     assert!(client.peak < FRAME_TARGET, "{}", client.peak);
 
@@ -303,7 +297,7 @@ fn right_shift_opens_the_menu_and_its_switches_act_and_persist() {
 fn the_editor_drags_widgets_and_keeps_the_hud_drawn() {
     let mut client = Client::new();
     client.frames(20);
-    client.press("ShiftRight");
+    client.press("KeyK");
     let edit = |control: &Control| matches!(control, Control::Button { .. });
     assert!(client.host.panel().unwrap().controls.iter().any(edit));
     let bindings = |client: &Client| client.host.panel().unwrap().surface.bindings.clone();
@@ -396,11 +390,11 @@ fn every_module_at_once_stays_within_the_frame_budget() {
     let mut client = Client::new();
     client.busy = true;
     client.frames(20);
-    client.press("ShiftRight");
+    client.press("KeyK");
     for module in essentials_mod::modules::MODULES {
         client.click(module.name, 1.0);
     }
-    client.press("ShiftRight");
+    client.press("KeyK");
     for _ in 0..4 {
         client.press("KeyB");
     }

@@ -33,7 +33,7 @@ The client still needs its normal runtime carriers.
 
 [`mods/essentials`](https://github.com/cinnabar-mc/cinnabar/tree/main/mods/essentials) ships inside
 packaged clients and is an ordinary mod: it appears in Settings → Mods, where you can disable it,
-change its permissions or remove it. Right Shift opens its menu; on touch screens, its Mods button
+change its permissions or remove it. K opens its menu; on touch screens, its Mods button
 does. An update replaces its file and keeps your choices, and a removed copy stays removed.
 
 `app/build.rs` packs it when `CINNABAR_BUILTIN_MOD` names its core module, as `make play` and the

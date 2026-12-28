@@ -110,6 +110,7 @@ impl ModHost {
     fn recover_frame_fuel(&mut self) -> Result<bool> {
         let recovered = self.instance.recover_frame_fuel()?;
         if recovered {
+            tracing::warn!("a mod ran out of frame fuel and was restarted");
             self.pending_events
                 .retain(|event| !matches!(event, ModEvent::TextChanged { .. }));
         }
