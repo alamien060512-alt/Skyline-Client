@@ -133,8 +133,8 @@ impl Content<'_, '_> {
         let label = self.word(label);
         self.canvas
             .text_centred(&label, bar, CAPTION, TEXT, false)?;
-        // Below the tools, so neither takes the other's clicks.
-        self.canvas.hit(action, [b[0], top, b[2], b[3]])?;
+        // The tools registered after this take their own clicks while shown.
+        self.canvas.hit(action, b)?;
         self.card_tools(b, card.id, action)
     }
 

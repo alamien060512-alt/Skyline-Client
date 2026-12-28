@@ -220,6 +220,12 @@ pub(super) fn note(
             .canvas
             .measure_height(text, (right - left - 2.0 * pad).max(1.0), CAPTION)?;
     let bounds = [left, content.y, right, content.y + height + 2.0 * pad];
+    // The light accent needs dark words; classic menus' green keeps white ones.
+    let ink = if fill == theme::PRIMARY_ROLE.fill && !content.canvas.appearance.is_classic() {
+        theme::PRIMARY_ROLE.text
+    } else {
+        TEXT
+    };
     content.canvas.fill(bounds, fill)?;
     content.canvas.frame(bounds, EDGE, theme::BORDER)?;
     content.canvas.text(
@@ -227,7 +233,7 @@ pub(super) fn note(
         [left + pad, content.y + pad],
         right - left - 2.0 * pad,
         CAPTION,
-        TEXT,
+        ink,
         false,
     )?;
     content.y = bounds[3] + content.canvas.r(1.2);
