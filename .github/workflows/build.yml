@@ -20,6 +20,7 @@ jobs:
   android:
     name: Android
     uses: ./.github/workflows/android.yml
+    secrets: inherit
 
   windows:
     name: Windows x64

@@ -1,8 +1,9 @@
 name: Android
 
 # Builds the experimental arm64 APK for Android packaging/release workflow changes, for
-# build.yml and on demand, so the Android target keeps compiling. The APK is signed with a throwaway key per run;
-# installing a later build means uninstalling first.
+# build.yml and on demand, so the Android target keeps compiling. With the ANDROID_KEYSTORE_BASE64 and
+# ANDROID_KEYSTORE_PASSWORD secrets the APK installs over earlier builds; without them each run signs
+# with a throwaway key.
 on:
   pull_request:
     paths:
@@ -84,6 +85,22 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends librsvg2-bin cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo '::warning::No signing key is set, so this APK cannot update an earlier install'
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "CINNABAR_ANDROID_KEYSTORE=$RUNNER_TEMP/release.keystore"
+            echo "CINNABAR_ANDROID_KEY_ALIAS=skyline"
+            echo "CINNABAR_ANDROID_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "CINNABAR_ANDROID_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Build the APK
         run: bash packaging/android/build-apk.sh
       - uses: actions/upload-artifact@v7
