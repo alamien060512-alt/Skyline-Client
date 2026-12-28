@@ -44,6 +44,8 @@ pub(super) enum JoinSignIn {
 #[derive(Debug)]
 pub(super) struct MenuAccount {
     pub(super) display_name: String,
+    /// Whether play waits for a first sign-in.
+    pub(super) required: bool,
     pub(super) auth_process: Option<AuthSupervisor>,
     pub(super) auth_attempted: bool,
     pub(super) auth_restart_requested: bool,
@@ -277,6 +279,31 @@ impl MenuRuntime {
         } else {
             SignInStatus::SignedOut
         }
+    }
+
+    /// Keeps play locked until a Microsoft account has signed in here once. A saved account
+    /// keeps playing offline; signing out locks play again.
+    #[must_use]
+    pub fn requiring_sign_in(mut self) -> Self {
+        self.account.required = true;
+        self
+    }
+
+    /// Opens the sign-in prompt when play is still locked, and returns whether it was.
+    pub(super) fn ask_first_sign_in(&mut self) -> bool {
+        let locked = self.account.required
+            && self.external.is_none()
+            && self.catalog.feeds.accounts.is_empty()
+            && !self.catalog.feeds.license_account
+            && *self.current_auth() != AuthState::Authenticated
+            && self.launcher_auth_cache().is_none();
+        if locked {
+            self.message = Some("Sign in with Microsoft to play.".to_owned());
+            if !self.sign_in_in_flight() {
+                self.start_sign_in();
+            }
+        }
+        locked
     }
 
     pub(super) fn start_sign_in(&mut self) {

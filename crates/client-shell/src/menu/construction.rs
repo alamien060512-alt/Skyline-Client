@@ -189,6 +189,7 @@ impl MenuRuntime {
                 realm_leave: Default::default(),
             },
             account: account::MenuAccount {
+                required: false,
                 display_name: initial.display_name,
                 auth_process: None,
                 auth_attempted: false,

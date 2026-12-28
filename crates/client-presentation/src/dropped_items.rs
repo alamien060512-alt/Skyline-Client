@@ -13,9 +13,7 @@ use bevy::{
 };
 use chunk_pipeline::WorldStream;
 use client_world::{BlockEntityKind, RopeKind};
-use render_model::{
-    DroppedItemBlock, DroppedItemCube, DroppedItemSprite, dropped_item::material_tile,
-};
+use render_model::{DroppedItemBlock, DroppedItemSprite, dropped_item::material_tile};
 use {
     render_model::{
         ActorCullView, DroppedItemInstance, DroppedItemModel, DroppedItemShape, DynamicLightRun,
@@ -53,6 +51,10 @@ const WATER_TINT_RGB: [u8; 3] = [0x3f, 0x76, 0xe4];
 /// Daylight scale until the celestial curve feeds world-space actors.
 pub(super) const DAYLIGHT: f32 = 1.0;
 
+mod cube;
+use cube::block_cube;
+mod ghosts;
+pub use ghosts::{GhostBlock, GhostBlocks};
 mod cache;
 use cache::{ModelCache, ModelKey};
 mod publication;
@@ -75,6 +77,7 @@ pub(super) struct DroppedItemPublisher<'w, 's> {
     textures: Option<Res<'w, ChunkTextureAssets>>,
     block_entities: Option<Res<'w, render_scene::BlockEntitySceneResource>>,
     placements: Option<Res<'w, render_scene::StaticItemPlacementsResource>>,
+    ghosts: Option<Res<'w, GhostBlocks>>,
     culled: preparation::HolderCulling<'w, 's>,
     cache: Local<'s, ModelCache>,
     scratch: Local<'s, PublishScratch>,
@@ -170,43 +173,6 @@ fn entity_block_id(
             _ => None,
         },
     }
-}
-
-/// Builds a unit cube from a cube-kind block's six face textures, or `None` for other kinds.
-fn block_cube(assets: &RuntimeAssets, mode: NetworkIdMode, id: u32) -> Option<DroppedItemCube> {
-    let block = assets.resolve(mode, id);
-    if !block.is_known() || block.kind() != VisualKind::Cube {
-        return None;
-    }
-    let mut tile_size = None;
-    let mut faces: Vec<Arc<[u8]>> = Vec::with_capacity(6);
-    let mut tints = [0_u32; 6];
-    for (index, face) in BlockFace::ALL.into_iter().enumerate() {
-        let material = assets.material(block.face(face).material_id());
-        let page = assets
-            .texture_pages()
-            .get(material.texture.page() as usize)?;
-        let mip = page.texture.mips.first()?;
-        let size = mip.size;
-        if size == 0 || size > MAX_ITEM_SPRITE_SIDE || *tile_size.get_or_insert(size) != size {
-            return None;
-        }
-        let bytes = (size * size * 4) as usize;
-        if bytes.checked_mul(BlockFace::ALL.len())? > assets::texture::policy::MAX_SUBSCRIBER_BYTES
-        {
-            return None;
-        }
-        let start = material.texture.layer() as usize * bytes;
-        let texels = mip.rgba8.get(start..start + bytes)?;
-        let (pixels, tint) = material_tile(texels, tint_rgba(material.flags), material.flags);
-        faces.push(pixels);
-        tints[index] = tint;
-    }
-    Some(DroppedItemCube {
-        tile: tile_size?,
-        faces: faces.try_into().ok()?,
-        tints,
-    })
 }
 
 fn block_template(
@@ -708,6 +674,9 @@ impl DroppedItemPublisher<'_, '_> {
         }
         let empty = dropped.is_empty() && candidates.is_empty() && carried_blocks.is_empty();
         let empty = empty && ropes.is_empty() && placement_icons.is_empty();
+        let ghosts = self.ghosts.as_ref().map(|ghosts| &*ghosts.0);
+        let ghosts = ghosts.unwrap_or_default();
+        let empty = empty && ghosts.is_empty();
         let held = idle.holds((cache.revision, budget, glint.0.as_ref()), empty, &scene);
         #[cfg(not(any(test, debug_assertions)))]
         if held.is_some() {
@@ -776,6 +745,7 @@ impl DroppedItemPublisher<'_, '_> {
             }
 
             if let Some(assets) = assets {
+                ghosts::append(cache, assets, stream, ghosts, instances);
                 if !cache.is_planning() {
                     transitions.clear();
                     for fence in stream.actor_block_sync_fences() {

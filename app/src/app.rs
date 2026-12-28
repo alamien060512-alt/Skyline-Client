@@ -452,6 +452,7 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
             minecraft_import,
         )
         .with_language_assets(carriers.path.clone(), args.language.as_deref())
+        .requiring_sign_in()
     });
     client_packs::resource_packs::await_overlay_texture_device();
     let network = NetworkHandle::<PackApplication>::disconnected();
@@ -503,6 +504,9 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
     app.insert_resource(packet_mods);
     app.insert_resource(feedback.clone());
     configure_client_frame_schedule(&mut app);
+    render::allow_adreno_indirect_terrain(
+        saved_settings.value(launcher::menu::settings_options::SettingId::FastTerrainTest) != 0,
+    );
     let renderer = RendererSetup {
         data_root: renderer_data_root,
         pipeline_cache_dir,

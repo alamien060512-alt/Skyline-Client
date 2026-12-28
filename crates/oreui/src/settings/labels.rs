@@ -78,14 +78,28 @@ impl Content<'_, '_> {
             launcher::menu::settings_options::render_resolution::DESCRIPTION.to_owned()
         } else if id == SettingId::GraphicsApi {
             "Restart required. Auto checks driver stability before choosing an API. WGPU_BACKEND takes priority over this setting.".to_owned()
+        } else if id == SettingId::FastTerrainTest {
+            "Restart required. Tries the faster terrain drawing on Snapdragon phones. Turn it off if blocks disappear or the game closes.".to_owned()
         } else if id == SettingId::Vrr {
             "Automatic uses display detection. Choose On if variable refresh is enabled in your display and system settings, or Off to disable the VRR frame cap.".to_owned()
         } else if id == SettingId::ViewBobbing {
             "Minimal bobs only the hand; Full also bobs the camera.".to_owned()
         } else if id == SettingId::CinnabarVisible {
-            "Let other Cinnabar players see a Cinnabar badge next to your name.".to_owned()
+            concat!(
+                "Let other ",
+                launcher::product_name!(),
+                " players see a ",
+                launcher::product_name!(),
+                " badge next to your name."
+            )
+            .to_owned()
         } else if id == SettingId::CinnabarBadges {
-            "Show Cinnabar badges beside player names and in the player list.".to_owned()
+            concat!(
+                "Show ",
+                launcher::product_name!(),
+                " badges beside player names and in the player list."
+            )
+            .to_owned()
         } else if id == SettingId::AutoUpdateEnabled {
             "Check and download updates in the background. Changing channels always checks immediately.".to_owned()
         } else if id == SettingId::InstallUpdatesOnQuit {

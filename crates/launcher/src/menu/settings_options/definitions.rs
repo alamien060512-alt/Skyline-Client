@@ -596,9 +596,9 @@ settings! {
         [(SettingPanel::Controller, 3)], [], None, None;
     SwapGamepadXyButtons => "swap_gamepad_xy_buttons", toggle("options.swapGamepadXY", false),
         [(SettingPanel::Controller, 4)], [], None, None;
-    CinnabarVisible => "cinnabar_visible", toggle("Show me as a Cinnabar player", true),
+    CinnabarVisible => "cinnabar_visible", toggle(concat!("Show me as a ", crate::product_name!(), " player"), true),
         [(SettingPanel::GeneralNetwork, 0)], [], None, None;
-    CinnabarBadges => "show_cinnabar_badges", toggle("Show Cinnabar badges", true),
+    CinnabarBadges => "show_cinnabar_badges", toggle(concat!("Show ", crate::product_name!(), " badges"), true),
         [(SettingPanel::GeneralNetwork, 1)], [], None, None;
     AutoUpdateEnabled => "auto_update_enabled", toggle("Check for updates automatically", super::super::updates::Preferences::DEFAULT.checks),
         [(SettingPanel::Updates, 1)], [], None, None;
@@ -676,6 +676,8 @@ settings! {
         [(SettingPanel::VideoGraphics, 5)], [SettingsGroup::Video], None, None;
     GraphicsApi => "graphics_api", dropdown("Graphics API", super::graphics_api::CHOICES, 0),
         [(SettingPanel::VideoAdvanced, 0)], [SettingsGroup::Video], None, None;
+    FastTerrainTest => "fast_terrain_test", toggle("Fast Terrain Drawing (test)", false),
+        [(SettingPanel::VideoAdvanced, 1)], [SettingsGroup::Video], None, None;
     VerboseLogging => "verbose_logging", toggle("Verbose logging", false),
         [(SettingPanel::GeneralAdvanced, 0)], [], None, None;
     RecordNetworkSession => "record_network_session", toggle("Record network session", false),

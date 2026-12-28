@@ -16,6 +16,8 @@ const SNAP: i32 = 4;
 const LAYERS_PER_FRAME: i32 = 4;
 /// Most cells drawn, nearest first.
 const MAX_CELLS: usize = 4_096;
+/// Most missing cells shown as blocks, nearest first; dropped items share the renderer's room.
+const MAX_GHOSTS: usize = 768;
 
 /// Reads the block at a world position: `None` where nothing is loaded.
 pub(super) trait Blocks {
@@ -45,6 +47,7 @@ struct Sweep {
     high: [i32; 3],
     next_y: i32,
     cells: BTreeMap<[i32; 3], CellStatus>,
+    missing: BTreeMap<[i32; 3], BlockState>,
 }
 
 /// The current sweep and the last finished one.
@@ -53,6 +56,7 @@ pub(super) struct Hologram {
     sweep: Option<Sweep>,
     cells: BTreeMap<[i32; 3], CellStatus>,
     vertices: Arc<[ModVertex]>,
+    ghosts: Arc<[([i32; 3], BlockState)]>,
 }
 
 impl Hologram {
@@ -73,7 +77,7 @@ impl Hologram {
             sweep => {
                 let Some(started) = Sweep::start(key, placed) else {
                     *sweep = None;
-                    self.finish(BTreeMap::new());
+                    self.finish(BTreeMap::new(), BTreeMap::new(), player);
                     return Arc::clone(&self.vertices);
                 };
                 sweep.insert(started)
@@ -91,14 +95,37 @@ impl Hologram {
         sweep.next_y = last + 1;
         if last == sweep.high[1] {
             let cells = std::mem::take(&mut sweep.cells);
+            let missing = std::mem::take(&mut sweep.missing);
             // The next sweep notices blocks placed since.
             self.sweep = None;
-            self.finish(cells);
+            self.finish(cells, missing, player);
         }
         Arc::clone(&self.vertices)
     }
 
-    fn finish(&mut self, cells: BTreeMap<[i32; 3], CellStatus>) {
+    /// Missing cells to show as their blocks, from the last finished sweep.
+    pub(super) fn ghosts(&self) -> &Arc<[([i32; 3], BlockState)]> {
+        &self.ghosts
+    }
+
+    fn finish(
+        &mut self,
+        cells: BTreeMap<[i32; 3], CellStatus>,
+        missing: BTreeMap<[i32; 3], BlockState>,
+        player: [i32; 3],
+    ) {
+        let mut ghosts: Vec<_> = missing.into_iter().collect();
+        ghosts.sort_by_cached_key(|(at, _)| {
+            (0..3)
+                .map(|axis| (i64::from(at[axis]) - i64::from(player[axis])).pow(2))
+                .sum::<i64>()
+        });
+        ghosts.truncate(MAX_GHOSTS);
+        ghosts.sort_by_key(|(at, _)| *at);
+        if *self.ghosts != *ghosts {
+            // Walking reorders nothing here: the list is kept by position.
+            self.ghosts = ghosts.into();
+        }
         if self.cells != cells {
             self.vertices = vertices(&cells).into();
             self.cells = cells;
@@ -129,6 +156,7 @@ impl Sweep {
             high,
             next_y: low[1],
             cells: BTreeMap::new(),
+            missing: BTreeMap::new(),
         };
         (0..3).all(|axis| low[axis] <= high[axis]).then(|| {
             sweep.next_y = low[1];
@@ -147,6 +175,9 @@ impl Sweep {
                     continue;
                 };
                 if let Some(status) = schematics::compare(wanted, found) {
+                    if status == CellStatus::Missing {
+                        self.missing.insert(position, wanted.clone());
+                    }
                     self.cells.insert(position, status);
                     // Bounded without tracking distances: the cap applies when drawing.
                 }
@@ -157,7 +188,8 @@ impl Sweep {
 
 const fn colour(status: CellStatus) -> [f32; 4] {
     match status {
-        CellStatus::Missing => [0.25, 0.55, 1.0, 0.35],
+        // Light, so the block drawn inside shows through.
+        CellStatus::Missing => [0.25, 0.55, 1.0, 0.18],
         CellStatus::WrongBlock => [1.0, 0.15, 0.15, 0.4],
         CellStatus::WrongState => [1.0, 0.55, 0.1, 0.4],
         CellStatus::Obstructing => [0.7, 0.2, 1.0, 0.4],

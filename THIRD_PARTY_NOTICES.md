@@ -89,6 +89,8 @@ carry the notice “(c) Mojang AB. All rights reserved.” and are subject to th
 ## Window and installer icon
 
 - Files: `Icon.png`, `assets/branding/icon.png`
+- Also: `assets/java-hud/textures/ui/cinnabar_badge.png`, a black-and-white name-tag mark
+  drawn from the same image.
 - Provenance: supplied by this fork's owner; not Mojang content. The second file is the first
   scaled with `packaging/icons/render.sh <folder> 256`.
 - File: `packaging/icons/cinnabar.svg`, the Flatpak icon

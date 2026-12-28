@@ -1,6 +1,7 @@
 use crate::chunk::*;
 use meshing::liquid::{TRANSPARENT_WATER_DRAW_FLAG, TRANSPARENT_WATER_RECORD_FLAG};
 use render_scene::{RuntimeStageProfiler, VisibilityDiagnosticsInput};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(in crate::chunk) const MODEL_INDEX_COUNT: u32 = 6;
 
@@ -141,11 +142,26 @@ const QUALCOMM_DXGI_VENDOR_ID: u32 = 0x4D4F_4351;
 /// The proprietary driver with empty indirect terrain draws on tested Adreno GPUs.
 const QUALCOMM_VULKAN_DRIVER: &str = "Qualcomm Technologies Inc. Adreno Vulkan Driver";
 
+/// Whether the player is testing indirect terrain draws on the proprietary Adreno Vulkan driver.
+static ADRENO_INDIRECT_TEST: AtomicBool = AtomicBool::new(false);
+
+/// Lifts the direct-draw requirement of the proprietary Adreno Vulkan driver for testing.
+/// Call it before the renderer starts: draw paths are chosen once.
+pub fn allow_adreno_indirect_terrain(allow: bool) {
+    ADRENO_INDIRECT_TEST.store(allow, Ordering::Relaxed);
+}
+
 /// Keeps Apple expansion costs, proprietary Adreno Vulkan failures, Adreno DX12 and legacy
 /// Intel DX12 driver failures on direct terrain draws.
 pub(in crate::chunk) fn direct_draws_required(info: &wgpu::AdapterInfo) -> bool {
+    direct_draws_needed(info, ADRENO_INDIRECT_TEST.load(Ordering::Relaxed))
+}
+
+/// The policy behind [`direct_draws_required`], with the Adreno test choice passed in.
+fn direct_draws_needed(info: &wgpu::AdapterInfo, allow_adreno_indirect: bool) -> bool {
     render_api::apple_gpu_identity(info.vendor, &info.driver, &info.name)
-        || (info.backend == wgpu::Backend::Vulkan
+        || (!allow_adreno_indirect
+            && info.backend == wgpu::Backend::Vulkan
             && info.vendor == QUALCOMM_VENDOR_ID
             && info.driver == QUALCOMM_VULKAN_DRIVER)
         || adreno_dx12(info)
@@ -193,6 +209,19 @@ mod direct_draw_tests {
             driver: driver.into(),
             ..wgpu::AdapterInfo::new(wgpu::DeviceType::IntegratedGpu, backend)
         }
+    }
+
+    #[test]
+    fn the_adreno_test_lifts_only_the_proprietary_vulkan_requirement() {
+        let vulkan = adapter(
+            QUALCOMM_VENDOR_ID,
+            wgpu::Backend::Vulkan,
+            QUALCOMM_VULKAN_DRIVER,
+        );
+        assert!(direct_draws_needed(&vulkan, false));
+        assert!(!direct_draws_needed(&vulkan, true));
+        let dx12 = adapter(QUALCOMM_DXGI_VENDOR_ID, wgpu::Backend::Dx12, "31.0");
+        assert!(direct_draws_needed(&dx12, true));
     }
 
     #[test]

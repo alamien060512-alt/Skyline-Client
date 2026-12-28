@@ -548,6 +548,14 @@ mod tests {
     }
 
     #[test]
+    fn a_locked_menu_asks_for_sign_in_instead_of_joining() {
+        let mut menu = MenuRuntime::new(true, 2, "First".into()).requiring_sign_in();
+        menu.request_connect("example.invalid".into());
+        assert!(menu.play.intents.join.is_none());
+        assert!(menu.account.sign_in_requested);
+    }
+
+    #[test]
     fn joining_waits_until_the_selected_accounts_credentials_are_active() {
         let mut menu = MenuRuntime::new(true, 2, "First".into());
         menu.account.accounts.operation = Some(Operation::Switch("2".into()));

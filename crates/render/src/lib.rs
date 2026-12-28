@@ -179,7 +179,9 @@ pub use chunk::{
     ChunkVisibilityBenchmark, PublicationRenderTerminalSnapshot, publication_noop_render_plugin,
     publication_render_terminal_snapshot, publication_terrain_draws, settle_publication_noop_frame,
 };
-pub use chunk::{minimum_vertex_storage_buffers, required_vertex_storage_buffers};
+pub use chunk::{
+    allow_adreno_indirect_terrain, minimum_vertex_storage_buffers, required_vertex_storage_buffers,
+};
 
 pub use dropped_item_render::DroppedItemRenderPlugin;
 

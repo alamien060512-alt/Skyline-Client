@@ -263,7 +263,9 @@ fn every_available_video_row_can_be_reached_from_its_tab() {
         {
             if matches!(
                 option.id,
-                SettingId::BorderlessFullscreen | SettingId::GraphicsApi
+                SettingId::BorderlessFullscreen
+                    | SettingId::GraphicsApi
+                    | SettingId::FastTerrainTest
             ) {
                 continue;
             }
