@@ -14,9 +14,10 @@ use super::paint::{Bounds, Canvas};
 use super::theme::{
     BEVEL_DARK, BEVEL_LIGHT, BODY, BORDER, BUTTON_RADIUS, Bundle, CAPTION, DESTRUCTIVE, DISABLED,
     EDGE, FIELD_CARET, FIELD_PLACEHOLDER, HEADER_HEIGHT, HEADER_STRIP, HEADER5, MENU_DESTRUCTIVE,
-    MENU_ITEM, MENU_ITEM_DISABLED, MENU_NEUTRAL, MENU_SECONDARY, NEUTRAL, NEUTRAL20, NEUTRAL80,
-    NEUTRAL90, NEUTRAL100, OUTLINE, OVERLAY_SCREEN, PANEL_RADIUS, PRIMARY_BUTTON, PRIMARY_ROLE,
-    Rgba, Role, SECONDARY, SECONDARY_BUTTON, TEXT, TEXT_DIMMER, TEXT_DIMMEST, Type,
+    MENU_ITEM, MENU_ITEM_DISABLED, MENU_NEUTRAL, MENU_SECONDARY, MENU_SPECULAR_ACTIVE, NEUTRAL,
+    NEUTRAL20, NEUTRAL80, NEUTRAL90, NEUTRAL100, OUTLINE, OVERLAY_SCREEN, PANEL_RADIUS,
+    PRIMARY_BUTTON, PRIMARY_ROLE, Rgba, Role, SECONDARY, SECONDARY_BUTTON, TEXT, TEXT_DIMMER,
+    TEXT_DIMMEST, Type,
 };
 use launcher::menu::{MenuAction, MenuView};
 use ui::IconRef;
@@ -27,8 +28,6 @@ use ui_engine::engine::screen::PaintError;
 pub(super) const TAB_HEIGHT: f32 = 4.8;
 /// How far a focused row's outline sits outside the row, in rem.
 pub(super) const FOCUS_RING: f32 = 0.4;
-/// Classic menus' speculars on every pressed or focused face.
-const CLASSIC_SPECULAR_ACTIVE: [Rgba; 2] = [[255, 255, 255, 51], [255, 255, 255, 26]];
 
 /// How a control is being interacted with this frame.
 #[derive(Clone, Copy, Default)]
@@ -288,7 +287,7 @@ fn classic_button_art(
                 role.specular_hovered[index],
                 motion.hover,
             ),
-            CLASSIC_SPECULAR_ACTIVE[index],
+            MENU_SPECULAR_ACTIVE[index],
             active,
         )
     });

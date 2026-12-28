@@ -125,7 +125,7 @@ impl Preferences {
                 .server_file()
                 .with_file_name(launcher::menu::settings_options::SETTINGS_FILE),
         );
-        let appearance = Appearance::from_dark(settings.oreui_dark_mode());
+        let appearance = Appearance::new(settings.oreui_dark_mode(), settings.classic_menus());
         let gui_scale_offset = launcher_host::video_settings::load(&layout.user_config_root)
             .unwrap_or_default()
             .gui_scale_offset;

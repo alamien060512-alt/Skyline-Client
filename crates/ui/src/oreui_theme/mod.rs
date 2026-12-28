@@ -144,6 +144,9 @@ pub const MENU_NEUTRAL: Role = NEUTRAL;
 pub const MENU_SECONDARY: Role = SECONDARY;
 pub const MENU_DESTRUCTIVE: Role = DESTRUCTIVE;
 
+/// Classic menus and the startup window edge a pressed or focused button with these.
+pub const MENU_SPECULAR_ACTIVE: [Rgba; 2] = [white(51), white(26)];
+
 /// The modal menu item surface (`neutral60`): fills per state and its borders.
 pub const MENU_ITEM: Role = Role {
     fill: rgb(0x1f2935),
