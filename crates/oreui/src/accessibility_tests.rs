@@ -660,14 +660,20 @@ fn extra_large_ui_resizes_real_menu_text_controls_and_pointer_targets() {
                         < 0.01,
                     "extra large UI must resize text with its controls"
                 );
-                let point = UiPoint::new(
-                    (back(&normal).max().x() + back(&large).max().x()) * 0.5,
-                    back(&normal).height() * 0.5,
-                )
-                .unwrap();
-                assert!(!back(&normal).contains(point));
+                // Settings float in a window, so the control moves as it grows; probe around
+                // each one's own centre.
+                let (small, big) = (back(&normal), back(&large));
+                let reach = (small.width() + big.width()) * 0.25;
+                let beside = |area: UiRect| {
+                    UiPoint::new(
+                        (area.min().x() + area.max().x()) * 0.5 + reach,
+                        (area.min().y() + area.max().y()) * 0.5,
+                    )
+                    .unwrap()
+                };
+                assert!(!small.contains(beside(small)));
                 assert!(
-                    back(&large).contains(point),
+                    big.contains(beside(big)),
                     "enlarged controls need enlarged pointer targets"
                 );
                 assert!(Arc::make_mut(&mut view.settings_options).set(index, 0));

@@ -106,11 +106,21 @@ fn closed_picker_uses_the_secondary_role_and_preserves_flow_when_pressed() {
         } else {
             role.fill
         };
-        assert!(
-            drawn
-                .iter()
-                .any(|(bounds, color)| { same_bounds(*bounds, expected_face) && *color == fill })
-        );
+        // The rounded face is painted in strips; their union is its box.
+        let face = drawn
+            .iter()
+            .filter(|(_, color)| *color == fill)
+            .map(|(bounds, _)| *bounds)
+            .reduce(|a, b| {
+                [
+                    a[0].min(b[0]),
+                    a[1].min(b[1]),
+                    a[2].max(b[2]),
+                    a[3].max(b[3]),
+                ]
+            })
+            .unwrap();
+        assert!(same_bounds(face, expected_face), "{face:?}");
         let specular = if hovered {
             role.specular_hovered
         } else {

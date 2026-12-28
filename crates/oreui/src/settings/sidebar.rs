@@ -149,8 +149,7 @@ pub(super) fn draw(
     gamerpic: Option<IconRef>,
 ) -> Result<(), PaintError> {
     let panel = [b[0], b[1], b[2] - canvas.r(1.6), b[3]];
-    canvas.fill(panel, NEUTRAL80.fill)?;
-    canvas.frame(panel, EDGE, theme::BORDER)?;
+    canvas.rounded_box(panel, theme::PANEL_RADIUS, theme::BORDER, NEUTRAL80.fill)?;
     let edge = canvas.r(EDGE);
     let viewport = [b[0] + edge, b[1] + edge, b[2] - edge, b[3]];
     let sidebar_focus = canvas.begin_focus_region(focus::SIDEBAR, b, None, false)?;

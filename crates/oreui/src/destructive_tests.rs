@@ -55,18 +55,13 @@ fn pause_quit_uses_vanilla_label_and_neutral_style_for_local_and_multiplayer() {
 }
 
 #[test]
-fn main_quit_uses_existing_destructive_style_without_recoloring_friends() {
+fn main_quit_is_a_corner_cross_that_asks_first_without_a_destructive_face() {
     let view = MenuView::new(true, "Player".into());
     let (_, hits, nodes) = paint(HashMap::new(), |canvas| {
         super::home::draw(canvas, &view, [1280.0, 720.0], None).unwrap();
     });
     let bounds = |action| hits.iter().find(|(found, _)| *found == action).unwrap().1;
     let quit = bounds(MenuAction::OpenExitDialog);
-    assert_eq!(label(&nodes, quit), "Quit");
-    assert!(face_has(&nodes, quit, MENU_DESTRUCTIVE.fill));
-    assert!(face_has(
-        &nodes,
-        bounds(MenuAction::Navigate(MenuScreen::Friends)),
-        MENU_NEUTRAL.fill
-    ));
+    assert!(quit.min().x() > 640.0 && quit.max().y() < 360.0);
+    assert!(!face_has(&nodes, quit, MENU_DESTRUCTIVE.fill));
 }

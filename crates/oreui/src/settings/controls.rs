@@ -24,7 +24,7 @@ fn thumb(
         theme::DISABLED
     };
     let role = canvas.role(role);
-    canvas.fill(b, role.border)?;
+    canvas.rounded(b, theme::BUTTON_RADIUS, role.border)?;
     let edge = canvas.r(EDGE);
     let face = [
         b[0] + edge,
@@ -32,8 +32,13 @@ fn thumb(
         b[2] - edge,
         b[3] - edge - canvas.r(0.4),
     ];
-    canvas.fill([face[0], face[3], face[2], b[3] - edge], role.shadow)?;
-    canvas.fill(face, motion.color(role.fill, role.hovered, role.pressed))?;
+    let inner = [face[0], face[1], face[2], b[3] - edge];
+    canvas.rounded(inner, theme::BUTTON_RADIUS - EDGE, role.shadow)?;
+    canvas.rounded(
+        face,
+        theme::BUTTON_RADIUS - EDGE,
+        motion.color(role.fill, role.hovered, role.pressed),
+    )?;
     let specular = if !enabled && disabled_specular {
         theme::SECONDARY.specular
     } else {

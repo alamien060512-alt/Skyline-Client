@@ -246,10 +246,6 @@ mod tests {
         (solids(&nodes), actions, rem)
     }
 
-    fn near(a: [f32; 4], b: [f32; 4]) -> bool {
-        a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
-    }
-
     #[test]
     fn sign_in_cancel_feedback_does_not_highlight_the_close_control() {
         let mut view = account_manager_view();
@@ -420,16 +416,16 @@ mod tests {
             .find(|(_, color)| *color == MENU_SECONDARY.fill)
             .expect("secondary face")
             .0;
-        let outline = [
-            profile[0] - edge,
-            profile[1] - edge,
-            profile[2] + edge,
-            profile[3] + 0.4 * rem + edge,
-        ];
+        let above = profile[1] - edge * 0.5;
+        let middle = (profile[0] + profile[2]) * 0.5;
         assert!(
             fills
                 .iter()
-                .any(|(b, color)| *color == MENU_SECONDARY.border && near(*b, outline)),
+                .any(|(b, color)| *color == MENU_SECONDARY.border
+                    && b[0] <= middle
+                    && middle < b[2]
+                    && b[1] <= above
+                    && above < b[3]),
             "{fills:?}"
         );
     }

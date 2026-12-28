@@ -1,326 +1,324 @@
-//! The owner's home layout keeps play, identity and utility actions together.
+//! A quiet home: the logo and the ways into a game in the middle, everything else at the edges.
 
-mod footer;
 mod layout;
 #[cfg(test)]
 mod tests;
 
 use super::{
-    CharacterPreview, focus,
+    focus,
+    icons::{self, Icon},
+    motion::Kind,
     paint::{Bounds, Canvas},
-    theme::{CAPTION, EDGE, HEADER5, NEUTRAL80, TEXT, TEXT_DIMMER, TEXT_DIMMEST},
-    widgets::{self, Variant},
+    theme::{
+        BUTTON_RADIUS, CAPTION, EDGE, OUTLINE, PRIMARY_ROLE, Rgba, SECONDARY_BUTTON, TEXT,
+        TEXT_DIMMEST, Type,
+    },
 };
-use launcher::menu::{MenuAction, MenuScreen, MenuView};
+use launcher::menu::{MenuAction, MenuScreen, MenuView, auth::AuthState, view::SettingsFocusAxis};
 use ui::IconRef;
 use ui_engine::engine::screen::PaintError;
+
+/// Glass faces over the panorama: idle, hovered and pressed.
+const GLASS: [Rgba; 3] = [[20, 28, 38, 170], [54, 72, 92, 210], [14, 20, 28, 200]];
+const GLASS_EDGE: Rgba = [255, 255, 255, 56];
+const SHADE: Rgba = [0, 0, 0, 110];
 
 pub(super) fn draw(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
     size: [f32; 2],
     portrait: Option<IconRef>,
-) -> Result<Option<CharacterPreview>, PaintError> {
+) -> Result<(), PaintError> {
     let layout = layout::Layout::new(
         canvas.rem,
         size,
         canvas.title_artwork,
         super::updates::available(view),
+        utilities(view).len(),
     );
-    let preview = canvas.with_scale(layout.scale, |canvas| {
-        draw_layout(canvas, view, size, portrait, layout)
+    canvas.with_scale(layout.scale, |canvas| {
+        draw_layout(canvas, view, size, portrait, &layout)
     })?;
-    super::updates::notice(canvas, view, size)?;
-    Ok(preview)
+    super::updates::notice(canvas, view, size)
 }
 
-/// Draws the home group at the fitted scale.
+/// The secondary destinations along the bottom edge.
+fn utilities(view: &MenuView) -> Vec<(String, MenuScreen)> {
+    let friends = if view.friends.is_empty() {
+        "Friends".to_owned()
+    } else {
+        format!("Friends ({})", view.friends.len())
+    };
+    let unread = view.feeds.home.inbox_unread;
+    let inbox = match unread {
+        0 => "Inbox".to_owned(),
+        1..=99 => format!("Inbox ({unread})"),
+        _ => "Inbox (99+)".to_owned(),
+    };
+    let mut items = vec![
+        ("Realms".to_owned(), MenuScreen::Social),
+        (friends, MenuScreen::Friends),
+        (inbox, MenuScreen::Inbox),
+        ("Dressing Room".to_owned(), MenuScreen::DressingRoom),
+        ("Settings".to_owned(), MenuScreen::Settings),
+    ];
+    if view.replays.available {
+        items.push(("Replays".to_owned(), MenuScreen::Replays));
+    }
+    items
+}
+
+/// Draws the home screen at the fitted scale.
 fn draw_layout(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
     size: [f32; 2],
     portrait: Option<IconRef>,
-    layout: layout::Layout,
-) -> Result<Option<CharacterPreview>, PaintError> {
-    canvas.overlay(size, [0, 0, 0, 96])?;
-    let layout::Layout {
-        width,
-        height,
-        outside,
-        header_height,
-        gap,
-        footer_height,
-        logo_width,
-        logo_height,
-        compact,
-        compact_footer,
-        ..
-    } = layout;
-    let left = (size[0] - width) * 0.5;
-    let group_top = (size[1] - header_height - height - outside) * 0.5 + header_height;
-    let logo_left = (size[0] - logo_width) * 0.5;
-    let logo_bounds = [
-        logo_left,
-        group_top,
-        logo_left + logo_width,
-        group_top + logo_height,
+    layout: &layout::Layout,
+) -> Result<(), PaintError> {
+    canvas.overlay(size, SHADE)?;
+    let screen =
+        canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, size[0], size[1]], None, true)?;
+    canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
+    corners(canvas, view, size, portrait, layout)?;
+    let centre = size[0] * 0.5;
+    let logo = [
+        centre - layout.logo[0] * 0.5,
+        layout.top,
+        centre + layout.logo[0] * 0.5,
+        layout.top + layout.logo[1],
     ];
     if let Some(icon) = canvas.title_artwork {
-        canvas.icon_ref(icon, logo_bounds)?;
+        canvas.icon_ref(icon, logo)?;
     } else {
         canvas.text_centred(
             launcher::PRODUCT_NAME,
-            logo_bounds,
+            logo,
             super::theme::HEADER3,
             TEXT,
             false,
         )?;
     }
-    let top = group_top + logo_height + gap;
-    let bottom = top + height;
-    let action_right = if compact {
-        left + width
-    } else {
-        left + width * 0.59
-    };
-    let screen = canvas.begin_focus_region(
-        focus::SCREEN,
-        [
-            left,
-            group_top,
-            left + width,
-            size[1] - group_top + header_height,
-        ],
-        None,
-        true,
-    )?;
-    canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
-    let actions = [left, top, action_right, bottom];
-    action_panel(canvas, view, actions, compact)?;
-    let preview = if compact {
-        None
-    } else {
-        Some(character_panel(
-            canvas,
-            view,
-            [action_right + gap, top, left + width, bottom],
-        )?)
-    };
-    footer::draw(
-        canvas,
-        view,
-        [
-            left,
-            bottom + gap,
-            left + width,
-            bottom + gap + footer_height,
-        ],
-        compact_footer,
-        portrait,
-    )?;
-    let version_bounds = [
-        left,
-        bottom + gap + footer_height + canvas.r(0.6),
-        left + width,
-        size[1] - group_top + header_height,
-    ];
-    let style = super::theme::Type {
-        size: 1.1,
-        line: 1.6,
-        ..CAPTION
-    };
-    let app = format!("{} {}", launcher::PRODUCT_NAME, launcher::PRODUCT_VERSION);
-    let game = format!(
-        "Minecraft {} / Protocol {}",
-        protocol::GAME_VERSION,
-        protocol::PROTOCOL_VERSION
-    );
-    if compact_footer {
-        let middle = (version_bounds[1] + version_bounds[3]) * 0.5;
-        canvas.text_centred(
-            &app,
-            [
-                version_bounds[0],
-                version_bounds[1],
-                version_bounds[2],
-                middle,
-            ],
-            style,
-            TEXT_DIMMEST,
-            false,
-        )?;
-        canvas.text_centred(
-            &game,
-            [
-                version_bounds[0],
-                middle,
-                version_bounds[2],
-                version_bounds[3],
-            ],
-            style,
-            TEXT_DIMMEST,
-            false,
-        )?;
-    } else {
-        canvas.text_centred(
-            &format!("{app}  /  {game}"),
-            version_bounds,
-            style,
-            TEXT_DIMMEST,
-            false,
-        )?;
-    }
+    main_buttons(canvas, view, size, logo[3])?;
+    utility_row(canvas, view, size, layout)?;
+    footer(canvas, size, layout)?;
     canvas.end_focus_region(screen);
-    Ok(preview)
+    Ok(())
 }
 
-fn action_panel(
+/// The two ways into a game, stacked under the logo.
+fn main_buttons(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
-    bounds: Bounds,
-    compact: bool,
+    size: [f32; 2],
+    logo_bottom: f32,
 ) -> Result<(), PaintError> {
-    panel(canvas, bounds)?;
-    let pad = layout::action_padding(canvas.rem, bounds[2] - bounds[0], compact);
-    let viewport = [
-        bounds[0] + canvas.r(EDGE),
-        bounds[1] + canvas.r(EDGE),
-        bounds[2] - canvas.r(EDGE),
-        bounds[3] - canvas.r(EDGE),
+    let width = canvas.r(layout::BUTTON_WIDTH).min(size[0] * 0.9);
+    let left = (size[0] - width) * 0.5;
+    let height = canvas.r(layout::BUTTON_HEIGHT);
+    let mut y = logo_bottom + canvas.r(layout::LOGO_GAP);
+    let area = [
+        left,
+        y,
+        left + width,
+        y + height * 2.0 + canvas.r(layout::BUTTON_GAP),
     ];
     let content = canvas.begin_focus_region(
         focus::CONTENT,
-        viewport,
-        Some(launcher::menu::view::SettingsFocusAxis::Vertical),
+        area,
+        Some(SettingsFocusAxis::Vertical),
         true,
     )?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
-    let clip = canvas.begin_clip(viewport)?;
-    let x = bounds[0] + pad;
-    let right = bounds[2] - pad;
-    let mut y = bounds[1] + pad;
-    canvas.text_line("LET'S PLAY", [x, y], right - x, HEADER5, TEXT)?;
-    y += canvas.r(HEADER5.line + layout::HEADING_GAP);
-    canvas.text_line(
-        "Your worlds, friends and favorite servers.",
-        [x, y],
-        right - x,
-        CAPTION,
-        TEXT_DIMMER,
-    )?;
-    y += canvas.r(CAPTION.line + layout::CAPTION_GAP);
-    widgets::button(
-        canvas,
-        view,
-        [x, y, right, y + canvas.r(layout::HERO_HEIGHT)],
-        Variant::Hero,
-        "Play",
-        Some(MenuAction::Navigate(MenuScreen::Play)),
-    )?;
-    y += canvas.r(layout::HERO_HEIGHT + layout::HERO_GAP);
-    let row = canvas.r(layout::ROW_HEIGHT);
-    let row_step = canvas.r(layout::ROW_HEIGHT + layout::ROW_GAP);
-    let midpoint = (x + right) * 0.5;
-    let gap = canvas.r(1.2);
-    widgets::button(
-        canvas,
-        view,
-        [x, y, midpoint - gap * 0.5, y + row],
-        Variant::Secondary,
-        "Servers",
-        Some(MenuAction::Navigate(MenuScreen::Servers)),
-    )?;
-    widgets::button(
-        canvas,
-        view,
-        [midpoint + gap * 0.5, y, right, y + row],
-        Variant::Secondary,
-        "Settings",
-        Some(MenuAction::Navigate(MenuScreen::Settings)),
-    )?;
-    y += row_step;
-    let replays = view.replays.available;
-    if replays {
-        widgets::button(
-            canvas,
-            view,
-            [midpoint + gap * 0.5, y, right, y + row],
-            Variant::Secondary,
-            "Replays",
-            Some(MenuAction::Navigate(MenuScreen::Replays)),
-        )?;
+    for (label, screen) in [("PLAY", MenuScreen::Play), ("SERVERS", MenuScreen::Servers)] {
+        let bounds = [left, y, left + width, y + height];
+        glass(canvas, view, bounds, MenuAction::Navigate(screen))?;
+        canvas.text_centred(label, bounds, SECONDARY_BUTTON, TEXT, false)?;
+        y += height + canvas.r(layout::BUTTON_GAP);
     }
-    let realms_right = if replays { midpoint - gap * 0.5 } else { right };
-    widgets::button(
-        canvas,
-        view,
-        [x, y, realms_right, y + row],
-        Variant::Secondary,
-        "Realms",
-        Some(MenuAction::Navigate(MenuScreen::Social)),
-    )?;
-    y += row_step;
-    if compact {
-        widgets::button(
-            canvas,
-            view,
-            [x, y, right, y + row],
-            Variant::Neutral,
-            "Dressing Room",
-            Some(MenuAction::Navigate(MenuScreen::DressingRoom)),
-        )?;
-    }
-    canvas.end_clip(clip);
     canvas.end_focus_region(content);
     Ok(())
 }
 
-/// Draws a lighter home surface while leaving the panorama visible beneath it.
-fn panel(canvas: &mut Canvas<'_>, bounds: Bounds) -> Result<(), PaintError> {
-    let role = canvas.role(NEUTRAL80);
-    let mut fill = role.fill;
-    fill[3] = 200;
-    canvas.fill(bounds, fill)?;
-    let mut border = role.border;
-    border[3] = 160;
-    canvas.frame(bounds, EDGE, border)
+/// The centred row of secondary destinations, wrapping when the window is narrow.
+fn utility_row(
+    canvas: &mut Canvas<'_>,
+    view: &MenuView,
+    size: [f32; 2],
+    layout: &layout::Layout,
+) -> Result<(), PaintError> {
+    let items = utilities(view);
+    let gap = canvas.r(layout::ITEM_GAP);
+    let height = canvas.r(layout::ITEM_HEIGHT);
+    let width = canvas
+        .r(layout::ITEM_WIDTH)
+        .min((size[0] - gap * (layout.per_row + 1) as f32) / layout.per_row as f32);
+    let rows = items.len().div_ceil(layout.per_row);
+    let top = layout.utilities_bottom - rows as f32 * (height + gap) + gap;
+    let region = canvas.begin_focus_region(
+        focus::DETAIL,
+        [0.0, top, size[0], layout.utilities_bottom],
+        None,
+        true,
+    )?;
+    for (row, chunk) in items.chunks(layout.per_row).enumerate() {
+        let span = chunk.len() as f32 * (width + gap) - gap;
+        let mut x = (size[0] - span) * 0.5;
+        let y = top + row as f32 * (height + gap);
+        for (label, screen) in chunk {
+            let bounds = [x, y, x + width, y + height];
+            glass(canvas, view, bounds, MenuAction::Navigate(*screen))?;
+            canvas.text_centred(label, bounds, CAPTION, TEXT, false)?;
+            x += width + gap;
+        }
+    }
+    canvas.end_focus_region(region);
+    Ok(())
 }
 
-/// Draws the player name, skin preview and full-width Dressing Room action.
-fn character_panel(
+/// The account at the top left and Quit at the top right.
+fn corners(
+    canvas: &mut Canvas<'_>,
+    view: &MenuView,
+    size: [f32; 2],
+    portrait: Option<IconRef>,
+    layout: &layout::Layout,
+) -> Result<(), PaintError> {
+    let margin = canvas.r(layout::MARGIN);
+    let side = canvas.r(layout::ITEM_HEIGHT);
+    let account_width = canvas.r(layout::ACCOUNT_WIDTH).min(size[0] * 0.55);
+    let account = [margin, margin, margin + account_width, margin + side];
+    // The update notice owns the top right corner while it shows.
+    let quit_left = if layout.notice {
+        account[2] + canvas.r(layout::ITEM_GAP)
+    } else {
+        size[0] - margin - side
+    };
+    let quit = [quit_left, margin, quit_left + side, margin + side];
+    let region = canvas.begin_focus_region(
+        focus::HEADER,
+        [0.0, 0.0, size[0], margin + side],
+        None,
+        true,
+    )?;
+    account_button(canvas, view, account, portrait)?;
+    glass(canvas, view, quit, MenuAction::OpenExitDialog)?;
+    icons::draw_centred(canvas, Icon::Cross, quit, TEXT)?;
+    canvas.end_focus_region(region);
+    Ok(())
+}
+
+/// The account picture beside the player's name, or the way to sign in.
+fn account_button(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
     b: Bounds,
-) -> Result<CharacterPreview, PaintError> {
-    panel(canvas, b)?;
-    let region = canvas.begin_focus_region(focus::DETAIL, b, None, true)?;
-    let pad = canvas.r(layout::PANEL_PADDING);
-    let x = b[0] + pad;
-    let right = b[2] - pad;
-    let top = b[1] + pad;
-    canvas.text_line("YOUR CHARACTER", [x, top], right - x, HEADER5, TEXT)?;
-    canvas.text_line(
-        launcher::menu::profile::current_name(view),
-        [x, top + canvas.r(HEADER5.line + 0.8)],
-        right - x,
-        CAPTION,
-        TEXT_DIMMER,
+    portrait: Option<IconRef>,
+) -> Result<(), PaintError> {
+    let action = match view.auth_state {
+        AuthState::SignedOut | AuthState::Failed(_) => view.sign_in_action(),
+        _ => MenuAction::OpenAccounts,
+    };
+    glass(canvas, view, b, action)?;
+    let label = match view.auth_state {
+        AuthState::SignedOut | AuthState::Failed(_) => "Sign in",
+        AuthState::Checking => "Signing in...",
+        _ => launcher::menu::profile::current_name(view),
+    };
+    let size = canvas.r(2.4);
+    let x = b[0] + canvas.r(1.0);
+    let y = (b[1] + b[3] - size) * 0.5;
+    if let Some(icon) = launcher::menu::profile::current_picture(view)
+        .and_then(|path| canvas.artwork?.get(path).copied())
+        .or(portrait)
+    {
+        canvas.icon_ref(icon, [x, y, x + size, y + size])?;
+    } else {
+        icons::draw_centred(canvas, Icon::Player, [x, y, x + size, y + size], TEXT)?;
+    }
+    canvas.text_line_vertically_centred(
+        label,
+        [x + size + canvas.r(0.8), b[1], b[2] - canvas.r(0.8), b[3]],
+        SECONDARY_BUTTON,
+        TEXT,
+    )
+}
+
+/// A translucent rounded face that lights up under the pointer; registers `action`.
+fn glass(
+    canvas: &mut Canvas<'_>,
+    view: &MenuView,
+    b: Bounds,
+    action: MenuAction,
+) -> Result<(), PaintError> {
+    let state = canvas.interaction(view, Some(action));
+    let motion = canvas.feedback(state, true, false, Kind::Button);
+    let edge = if motion.focus > 0.0 {
+        OUTLINE
+    } else if motion.hover > 0.0 {
+        PRIMARY_ROLE.fill
+    } else {
+        GLASS_EDGE
+    };
+    canvas.rounded(b, BUTTON_RADIUS, edge)?;
+    let line = canvas.r(EDGE);
+    canvas.rounded(
+        [b[0] + line, b[1] + line, b[2] - line, b[3] - line],
+        BUTTON_RADIUS - EDGE,
+        motion.color(GLASS[0], GLASS[1], GLASS[2]),
     )?;
-    let footer = b[3] - pad - canvas.r(4.8);
-    widgets::button(
-        canvas,
-        view,
-        [x, footer, right, footer + canvas.r(4.8)],
-        Variant::Secondary,
-        "Dressing Room",
-        Some(MenuAction::Navigate(MenuScreen::DressingRoom)),
-    )?;
-    let hint = [x, footer - canvas.r(3.6), right, footer - canvas.r(1.2)];
-    canvas.text_centred("Drag to rotate", hint, CAPTION, TEXT_DIMMER, false)?;
-    let preview = [x, top + canvas.r(6.4), right, hint[1] - canvas.r(0.8)];
-    canvas.end_focus_region(region);
-    Ok(CharacterPreview {
-        control: preview,
-        clip: preview,
-    })
+    canvas.hit(action, b)
+}
+
+/// The versions at the bottom left and the disclaimer at the bottom right.
+fn footer(
+    canvas: &mut Canvas<'_>,
+    size: [f32; 2],
+    layout: &layout::Layout,
+) -> Result<(), PaintError> {
+    let style = Type {
+        size: 1.1,
+        line: 1.6,
+        ..CAPTION
+    };
+    let versions = format!(
+        "{} {}  /  Minecraft {} / Protocol {}",
+        launcher::PRODUCT_NAME,
+        launcher::PRODUCT_VERSION,
+        protocol::GAME_VERSION,
+        protocol::PROTOCOL_VERSION
+    );
+    let disclaimer = "Not an official Minecraft product";
+    let margin = canvas.r(layout::MARGIN);
+    let line = canvas.r(style.line);
+    let bottom = size[1] - margin * 0.5;
+    if layout.stacked_footer {
+        let middle = bottom - line;
+        canvas.text_centred(
+            &versions,
+            [0.0, middle - line, size[0], middle],
+            style,
+            TEXT_DIMMEST,
+            false,
+        )?;
+        canvas.text_centred(
+            disclaimer,
+            [0.0, middle, size[0], bottom],
+            style,
+            TEXT_DIMMEST,
+            false,
+        )
+    } else {
+        let top = bottom - line;
+        canvas.text_line(&versions, [margin, top], size[0] * 0.6, style, TEXT_DIMMEST)?;
+        let width = canvas.measure(disclaimer, style)?;
+        canvas.text_line(
+            disclaimer,
+            [size[0] - margin - width, top],
+            width,
+            style,
+            TEXT_DIMMEST,
+        )?;
+        Ok(())
+    }
 }

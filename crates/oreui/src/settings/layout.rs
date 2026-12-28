@@ -1,4 +1,5 @@
-//! Settings removes grid gutters below the desktop breakpoint.
+//! Settings floats in a window on large screens and removes grid gutters below the desktop
+//! breakpoint.
 
 pub(super) struct Columns {
     pub(super) navigation: [f32; 2],
@@ -27,6 +28,37 @@ impl Columns {
             content: [boundary + pad, left + row - pad],
             content_width: row * (1.0 - navigation_fraction),
         }
+    }
+}
+
+/// The area settings occupy: a floating window on large screens, the whole screen otherwise.
+pub(super) struct Frame {
+    pub(super) bounds: [f32; 4],
+    pub(super) floating: bool,
+}
+
+impl Frame {
+    pub(super) fn new(rem: f32, size: [f32; 2]) -> Self {
+        let floating = size[0] >= 100.0 * rem && size[1] >= 60.0 * rem;
+        let bounds = if floating {
+            let width = (size[0] - 10.0 * rem).min(120.0 * rem);
+            let left = (size[0] - width) * 0.5;
+            [left, 3.2 * rem, left + width, size[1] - 3.2 * rem]
+        } else {
+            [0.0, 0.0, size[0], size[1]]
+        };
+        Self { bounds, floating }
+    }
+
+    /// The horizontal span the columns divide.
+    pub(super) fn inner(&self, rem: f32) -> [f32; 2] {
+        let pad = if self.floating { 1.6 * rem } else { 0.0 };
+        [self.bounds[0] + pad, self.bounds[2]]
+    }
+
+    /// Where the scrolling columns end.
+    pub(super) fn content_bottom(&self, rem: f32) -> f32 {
+        self.bounds[3] - if self.floating { 1.2 * rem } else { 0.0 }
     }
 }
 

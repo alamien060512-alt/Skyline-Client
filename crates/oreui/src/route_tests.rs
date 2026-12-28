@@ -206,9 +206,19 @@ fn text_fields_keep_their_inset_even_on_every_edge() {
             )
             .unwrap();
         });
-        let (face, _) = super::test_support::solids(&nodes)
+        // The rounded face is painted in strips; their union is its box.
+        let face = super::test_support::solids(&nodes)
             .into_iter()
-            .find(|(_, color)| *color == super::theme::NEUTRAL80.hovered)
+            .filter(|(_, color)| *color == super::theme::NEUTRAL80.hovered)
+            .map(|(bounds, _)| bounds)
+            .reduce(|a, b| {
+                [
+                    a[0].min(b[0]),
+                    a[1].min(b[1]),
+                    a[2].max(b[2]),
+                    a[3].max(b[3]),
+                ]
+            })
             .unwrap();
         let insets = [
             face[0] - bounds[0],

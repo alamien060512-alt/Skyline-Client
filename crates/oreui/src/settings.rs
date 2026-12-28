@@ -163,9 +163,15 @@ fn draw_fitted(
     let screen_focus =
         canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, size[0], size[1]], None, true)?;
     canvas.focus_delegate(None, Some(focus::CONTENT));
-    let header = header(canvas, view, size[0], translate)?;
-    let columns = layout::Columns::new(canvas.rem, size[0]);
-    let (nav, body) = (columns.navigation, columns.content);
+    let frame = layout::Frame::new(canvas.rem, size);
+    if frame.floating {
+        widgets::panel(canvas, frame.bounds)?;
+    }
+    let header = header(canvas, view, &frame, translate)?;
+    let [inner_left, inner_right] = frame.inner(canvas.rem);
+    let columns = layout::Columns::new(canvas.rem, inner_right - inner_left);
+    let nav = columns.navigation.map(|x| x + inner_left);
+    let body = columns.content.map(|x| x + inner_left);
     let search_top = header + canvas.r(0.8);
     let searching = search::active(view);
     let top = search_top
@@ -174,9 +180,13 @@ fn draw_fitted(
         } else {
             0.0
         });
-    let bottom = size[1];
-    let content_focus =
-        canvas.begin_focus_region(focus::CONTENT, [0.0, header, size[0], bottom], None, true)?;
+    let bottom = frame.content_bottom(canvas.rem);
+    let content_focus = canvas.begin_focus_region(
+        focus::CONTENT,
+        [frame.bounds[0], header, frame.bounds[2], bottom],
+        None,
+        true,
+    )?;
     if view.shader_options.is_none() {
         navigation::search_bar(
             canvas,
@@ -352,20 +362,31 @@ fn draw_fitted(
 fn header(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
-    width: f32,
+    frame: &layout::Frame,
     translate: Translate<'_>,
 ) -> Result<f32, PaintError> {
     let height = canvas.r(4.4);
+    let [left, top, right, _] = frame.bounds;
+    let width = right - left;
     let header_focus = canvas.begin_focus_region(
         focus::HEADER,
-        [0.0, 0.0, width, height + canvas.r(0.4)],
+        [left, top, right, top + height + canvas.r(0.4)],
         None,
         true,
     )?;
     let role = canvas.role(theme::NEUTRAL20);
-    canvas.fill([0.0, 0.0, width, height], role.fill)?;
+    // The floating window already paints its own face; only a full screen needs the bar.
+    if !frame.floating {
+        canvas.fill([left, top, right, top + height], role.fill)?;
+    }
+    let inset = if frame.floating { canvas.r(EDGE) } else { 0.0 };
     canvas.fill(
-        [0.0, height, width, height + canvas.r(0.4)],
+        [
+            left + inset,
+            top + height,
+            right - inset,
+            top + height + canvas.r(if frame.floating { EDGE } else { 0.4 }),
+        ],
         theme::HEADER_STRIP,
     )?;
     let title = localization::locale_text("hbui.Settings.title", view.settings_options.language())
@@ -396,12 +417,44 @@ fn header(
     };
     canvas.text_centred(
         &title,
-        [canvas.r(4.4), 0.0, width - canvas.r(4.4), height],
+        [
+            left + canvas.r(4.4),
+            top,
+            right - canvas.r(4.4),
+            top + height,
+        ],
         theme::HEADER5,
         role.text,
         false,
     )?;
-    let back = [0.0, 0.0, canvas.r(4.4), height];
+    if frame.floating {
+        canvas.text_line(
+            &launcher::PRODUCT_NAME.to_uppercase(),
+            [
+                left + canvas.r(1.6),
+                top + (height - canvas.r(theme::HEADER5.line)) * 0.5,
+            ],
+            canvas.r(16.0),
+            theme::HEADER5,
+            theme::PRIMARY_ROLE.fill,
+        )?;
+        // The close control is as wide as the full-screen back control it replaces.
+        let close = [right - canvas.r(4.4), top, right, top + height];
+        let inset = canvas.r(0.6);
+        let face = [
+            close[0] + inset,
+            close[1] + inset,
+            close[2] - inset,
+            close[3] - inset,
+        ];
+        let state = canvas.interaction(view, Some(MenuAction::AddBack));
+        widgets::button_face(canvas, face, widgets::Variant::Neutral, "", state, true)?;
+        super::icons::draw_centred(canvas, super::icons::Icon::Cross, face, TEXT)?;
+        canvas.hit(MenuAction::AddBack, close)?;
+        canvas.end_focus_region(header_focus);
+        return Ok(top + height + canvas.r(0.4));
+    }
+    let back = [left, top, left + canvas.r(4.4), top + height];
     let state = canvas.interaction(view, Some(MenuAction::AddBack));
     let motion = canvas.feedback(state, true, false, super::motion::Kind::Surface);
     if motion.hover > 0.0 || motion.press > 0.0 {
@@ -427,7 +480,7 @@ fn header(
     }
     canvas.hit(MenuAction::AddBack, back)?;
     canvas.end_focus_region(header_focus);
-    Ok(height + canvas.r(0.4))
+    Ok(top + height + canvas.r(0.4))
 }
 
 pub(super) struct Content<'a, 'b> {
