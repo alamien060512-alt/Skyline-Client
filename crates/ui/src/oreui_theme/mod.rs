@@ -4,6 +4,7 @@ mod font;
 pub use font::OreUiFont;
 
 mod appearance;
+mod classic;
 mod metrics;
 pub use appearance::Appearance;
 pub use metrics::{
@@ -76,7 +77,7 @@ pub const NEUTRAL20: Role = Role {
 
 pub const NEUTRAL80: Role = Role {
     fill: rgb(0x111821),
-    hovered: rgb(0x1c2530),
+    hovered: rgb(0x1a2430),
     pressed: rgb(0x0d1219),
     text: TEXT,
     shadow: rgb(0x080c11),
@@ -165,18 +166,18 @@ pub const MENU_ITEM_DISABLED: Role = Role {
 
 /// Text field facts from `baseTextField*`: white text, dimmest placeholder, green caret.
 pub const FIELD_PLACEHOLDER: Rgba = rgb(0xb1b2b5);
-pub const FIELD_CARET: Rgba = rgb(0x4de4ff);
+pub const FIELD_CARET: Rgba = rgb(0x4de3fe);
 
 /// Section tints: informative and destructive follow the vanilla theme; success, which also marks
 /// the selected category, is the accent.
 pub const INFORMATIVE_TINT: Rgba = rgb(0x8cb3ff);
-pub const SUCCESS_TINT: Rgba = rgb(0x4de4ff);
+pub const SUCCESS_TINT: Rgba = rgb(0x4ee5ff);
 pub const DESTRUCTIVE_TINT: Rgba = rgb(0xff8080);
 
 /// Solid surfaces.
 pub const NEUTRAL90: Rgba = rgb(0x0d131a);
 pub const NEUTRAL100: Rgba = rgb(0x090d12);
-pub const HEADER_STRIP: Rgba = rgb(0x2c3f4d);
+pub const HEADER_STRIP: Rgba = rgb(0x2c404f);
 /// The neutral bevel: a light top edge over a dark bottom one.
 pub const BEVEL_LIGHT: Rgba = white(26);
 pub const BEVEL_DARK: Rgba = black(77);

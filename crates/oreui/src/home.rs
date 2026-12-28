@@ -1,11 +1,12 @@
 //! A quiet home: the logo and the ways into a game in the middle, everything else at the edges.
 
+mod classic;
 mod layout;
 #[cfg(test)]
 mod tests;
 
 use super::{
-    focus,
+    CharacterPreview, focus,
     icons::{self, Icon},
     motion::Kind,
     paint::{Bounds, Canvas},
@@ -28,7 +29,10 @@ pub(super) fn draw(
     view: &MenuView,
     size: [f32; 2],
     portrait: Option<IconRef>,
-) -> Result<(), PaintError> {
+) -> Result<Option<CharacterPreview>, PaintError> {
+    if canvas.appearance.is_classic() {
+        return classic::draw(canvas, view, size, portrait);
+    }
     let layout = layout::Layout::new(
         canvas.rem,
         size,
@@ -39,7 +43,8 @@ pub(super) fn draw(
     canvas.with_scale(layout.scale, |canvas| {
         draw_layout(canvas, view, size, portrait, &layout)
     })?;
-    super::updates::notice(canvas, view, size)
+    super::updates::notice(canvas, view, size)?;
+    Ok(None)
 }
 
 /// The secondary destinations along the bottom edge.

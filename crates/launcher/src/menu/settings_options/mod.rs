@@ -196,6 +196,11 @@ impl SettingsOptions {
         self.value(SettingId::OreuiDarkMode) != 0
     }
 
+    /// Whether menus keep their previous square look.
+    pub fn classic_menus(&self) -> bool {
+        self.value(SettingId::ClassicMenus) != 0
+    }
+
     pub fn f5_self_visuals(&self) -> bool {
         self.value(SettingId::F5SelfVisuals) != 0
     }

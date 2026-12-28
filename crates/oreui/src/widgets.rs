@@ -2,6 +2,7 @@
 //! solid buttons (elevated, dropping 0.4rem when pressed), panels, dividers,
 //! list rows, modal menu items, solid tabs, text fields and segmented controls.
 
+mod art;
 mod choice;
 pub(super) use choice::{choice, choice_focus, choice_height, choice_min_width};
 mod wrapped;
@@ -26,6 +27,8 @@ use ui_engine::engine::screen::PaintError;
 pub(super) const TAB_HEIGHT: f32 = 4.8;
 /// How far a focused row's outline sits outside the row, in rem.
 pub(super) const FOCUS_RING: f32 = 0.4;
+/// Classic menus' speculars on every pressed or focused face.
+const CLASSIC_SPECULAR_ACTIVE: [Rgba; 2] = [[255, 255, 255, 51], [255, 255, 255, 26]];
 
 /// How a control is being interacted with this frame.
 #[derive(Clone, Copy, Default)]
@@ -199,6 +202,9 @@ fn button_art(
         DISABLED
     };
     let role = canvas.role(role);
+    if canvas.appearance.is_classic() {
+        return classic_button_art(canvas, b, variant, state, enabled, role);
+    }
     let motion = canvas.feedback(state, enabled, false, Kind::Button);
     let edge = canvas.r(EDGE);
     let depth = canvas.r(super::theme::BUTTON_DEPTH);
@@ -230,6 +236,75 @@ fn button_art(
     let fill = motion.color(role.fill, role.hovered, role.pressed);
     canvas.rounded(face, BUTTON_RADIUS - EDGE, fill)?;
     let content = [outer[0], outer[1], outer[2], outer[3] - shadow];
+    Ok((content, role.text))
+}
+
+/// The classic elevated button: square, with bevels and the installed nine-slice art.
+fn classic_button_art(
+    canvas: &mut Canvas<'_>,
+    b: Bounds,
+    variant: Variant,
+    state: Interaction,
+    enabled: bool,
+    role: Role,
+) -> Result<(Bounds, Rgba), PaintError> {
+    let motion = canvas.feedback(state, enabled, false, Kind::Button);
+    // Menus art draws pressed and (unhovered) focused faces from their own nine-slices.
+    let active = if canvas.bundle == Bundle::Menus {
+        motion.press + (1.0 - motion.press) * motion.focus * (1.0 - motion.hover)
+    } else {
+        0.0
+    };
+    let edge = canvas.r(EDGE);
+    let shadow = canvas.r(super::theme::BUTTON_DEPTH) * (1.0 - motion.press);
+    let outer = [
+        b[0],
+        b[1] + canvas.r(super::theme::BUTTON_DEPTH) * motion.press,
+        b[2],
+        b[3],
+    ];
+    let content = [outer[0], outer[1], outer[2], outer[3] - shadow];
+    if art::elevated_motion(canvas, b, variant, state, enabled, motion)? {
+        return Ok((content, role.text));
+    }
+    canvas.fill(
+        outer,
+        mix(role.border, canvas.appearance.surface(BORDER), active),
+    )?;
+    let inner = [
+        outer[0] + edge,
+        outer[1] + edge,
+        outer[2] - edge,
+        outer[3] - edge,
+    ];
+    let face = [inner[0], inner[1], inner[2], inner[3] - shadow];
+    canvas.fill([face[0], face[3], face[2], inner[3]], role.shadow)?;
+    let fill = motion.color(role.fill, role.hovered, role.pressed);
+    canvas.fill(face, fill)?;
+    let [top, bottom] = std::array::from_fn(|index| {
+        mix(
+            mix(
+                role.specular[index],
+                role.specular_hovered[index],
+                motion.hover,
+            ),
+            CLASSIC_SPECULAR_ACTIVE[index],
+            active,
+        )
+    });
+    canvas.specular(face, top, bottom)?;
+    if motion.focus > 0.0 {
+        canvas.frame(
+            [
+                outer[0] - edge,
+                outer[1] - edge,
+                outer[2] + edge,
+                outer[3] + edge,
+            ],
+            EDGE,
+            opacity(OUTLINE, motion.focus),
+        )?;
+    }
     Ok((content, role.text))
 }
 
@@ -439,6 +514,9 @@ pub(super) fn tabs(
                 motion.selected,
             ),
         )?;
+        if canvas.appearance.is_classic() {
+            canvas.specular(front, role.specular[0], role.specular[1])?;
+        }
         let indicator = canvas.r(4.8).min(face[2] - face[0]);
         let centre = (face[0] + face[2]) * 0.5;
         canvas.fill(

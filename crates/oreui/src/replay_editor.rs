@@ -66,7 +66,10 @@ impl OreUiScreen {
             frame.solid_page,
             originals.as_deref(),
         );
-        canvas.appearance = Appearance::from_dark(view.settings_options.oreui_dark_mode());
+        canvas.appearance = Appearance::new(
+            view.settings_options.oreui_dark_mode(),
+            view.settings_options.classic_menus(),
+        );
         canvas.seconds = frame.now;
         self.transitions.begin_frame(
             view.settings.control_activation,

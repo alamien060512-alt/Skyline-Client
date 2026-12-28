@@ -27,9 +27,6 @@ const CONTENT_SIZE: [f64; 2] = [380.0, 252.0];
 const TILE: [f64; 2] = [124.0, 63.0];
 const COLUMNS: usize = 3;
 const OPTION_HEIGHT: f64 = 24.0;
-/// A module card's state bar.
-const ENABLED: Rgba = [0.13, 0.62, 0.36, 1.0];
-const DISABLED: Rgba = [0.66, 0.13, 0.26, 1.0];
 const HOVER: Rgba = [1.0, 1.0, 1.0, 0.09];
 /// The knob of a switch that is off.
 const REST: Rgba = [1.0, 1.0, 1.0, 0.75];
@@ -319,18 +316,11 @@ fn header(menu: &Menu) -> Vec<Json> {
 
 /// The template of one module card: its name, its switch and a favorite star, outlined in the
 /// accent color while the module is on. The rest of the card opens the module's page.
-/// A state bar's word, centred on it.
-fn centered_label(label: &str, bar: [f64; 2]) -> Json {
-    centered(label, [0.0, 4.5], [bar[0], 8.0], 0.68, TEXT)
-}
-
 fn tile() -> Json {
     let size = [TILE[0] - 5.0, TILE[1] - 5.0];
     let inner = [size[0] - 2.0, size[1] - 2.0];
     let field = |name: &str| format!("#item_{name}");
     let on = field("toggle_toggle_enabled");
-    let off = field("toggle_toggle_disabled");
-    let bar = [size[0] - 8.0, 17.0];
     json!({"namespace":"essentials_tile","root":{"type":"panel","size":TILE,"controls":numbered(vec![
         button("mod.item:open", [0.0, 0.0], size, numbered(vec![
             plate([0.0, 0.0], size, CARD_RADIUS, EDGE),
@@ -340,11 +330,8 @@ fn tile() -> Json {
             bind(plate([0.0, 0.0], size, CARD_RADIUS, HOVER), &[(&field("open_hover"), "#alpha")]),
             centered("#item_name", [4.0, 14.0], [size[0] - 8.0, 14.0], 0.8, TEXT),
         ])),
-        button("mod.item:toggle", [4.0, size[1] - 21.0], bar, numbered(vec![
-            shown(plate([0.0, 0.0], bar, CARD_RADIUS - 2.0, ENABLED), &on),
-            shown(centered_label("ENABLED", bar), &on),
-            shown(plate([0.0, 0.0], bar, CARD_RADIUS - 2.0, DISABLED), &off),
-            shown(centered_label("DISABLED", bar), &off),
+        button("mod.item:toggle", [(size[0] - 34.0) / 2.0, size[1] - 22.0], [34.0, 18.0], numbered(vec![
+            switch([5.0, 3.0], &on, &field("toggle_toggle_disabled")),
         ])),
         button("mod.item:pin", [size[0] - 17.0, 3.0], [14.0, 14.0], numbered(vec![
             shown(star([3.0, 3.0], 8.0, false, MUTED), &field("pin_toggle_disabled")),

@@ -199,7 +199,7 @@ fn artwork(
     motion: Feedback,
     down: f32,
 ) -> Result<bool, PaintError> {
-    if canvas.appearance == super::super::theme::Appearance::Dark {
+    if canvas.appearance.is_dark() {
         return Ok(false);
     }
     if canvas.originals.is_none_or(|art| {

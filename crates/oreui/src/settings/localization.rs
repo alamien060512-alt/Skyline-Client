@@ -216,6 +216,10 @@ pub(super) fn french_text(key: &str) -> Option<&'static str> {
         "options.showExactServerPing.description" => {
             "Affiche la latence du serveur en millisecondes au lieu de Faible, Moyen ou Élevé."
         }
+        "options.classicMenus" => "Menus classiques",
+        "options.classicMenus.description" => "Revenir à l'ancienne apparence des menus.",
+        "ENABLED" => "ACTIVÉ",
+        "DISABLED" => "DÉSACTIVÉ",
         "options.oreuiDarkMode" => "Mode sombre",
         "options.oreuiDarkMode.description" => {
             "Utiliser des surfaces sombres pour les menus, paramètres et boîtes de dialogue."
@@ -485,6 +489,8 @@ pub(super) fn fallback(key: &str) -> &str {
             "Menus stay within display refresh. VSync and Variable Refresh Rate may lower the rate."
         }
         "options.showExactServerPing" => "Show exact server ping",
+        "options.classicMenus" => "Classic menus",
+        "options.classicMenus.description" => "Go back to the previous menu look.",
         "options.oreuiDarkMode" => "Dark Mode",
         "options.oreuiDarkMode.description" => "Use dark surfaces for menus, settings and dialogs.",
         "options.showExactServerPing.description" => {

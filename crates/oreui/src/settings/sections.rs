@@ -50,10 +50,20 @@ pub(super) fn draw(
 
 /// Draws the rows assigned to a panel by the settings registry.
 fn options(content: &mut Content<'_, '_>, panel: SettingPanel) -> Result<(), PaintError> {
+    // Neighbouring switches share a grid; anything else keeps its own row in place.
+    let mut cards = Vec::new();
     for option in panel.options() {
-        content.option(option.id)?;
+        if !content.option_available(option.id) {
+            continue;
+        }
+        if content.is_card(option.id) {
+            cards.push(option.id);
+        } else {
+            content.cards(&std::mem::take(&mut cards))?;
+            content.option(option.id)?;
+        }
     }
-    Ok(())
+    content.cards(&cards)
 }
 
 /// Returns the heading that identifies a panel in its category and in search.

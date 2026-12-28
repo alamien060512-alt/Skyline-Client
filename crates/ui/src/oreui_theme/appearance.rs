@@ -7,6 +7,9 @@ pub enum Appearance {
     #[default]
     Default,
     Dark,
+    /// The previous square look, light and dark.
+    Classic,
+    ClassicDark,
 }
 
 const DARK_HEADER: Role = Role {
@@ -78,25 +81,56 @@ impl Appearance {
         if dark { Self::Dark } else { Self::Default }
     }
 
+    /// Selects the saved menu appearance, with or without the classic look.
+    pub fn new(dark: bool, classic: bool) -> Self {
+        match (dark, classic) {
+            (false, false) => Self::Default,
+            (true, false) => Self::Dark,
+            (false, true) => Self::Classic,
+            (true, true) => Self::ClassicDark,
+        }
+    }
+
+    pub fn is_dark(self) -> bool {
+        matches!(self, Self::Dark | Self::ClassicDark)
+    }
+
+    /// Whether menus draw the previous square look.
+    pub fn is_classic(self) -> bool {
+        matches!(self, Self::Classic | Self::ClassicDark)
+    }
+
     /// Maps a semantic control role to the selected appearance.
     pub fn role(self, role: Role) -> Role {
-        if self == Self::Default {
+        let role = if self.is_classic() {
+            classic::role(role)
+        } else {
+            role
+        };
+        if !self.is_dark() {
             return role;
         }
+        let current = |of: Role| {
+            if self.is_classic() {
+                classic::role(of)
+            } else {
+                of
+            }
+        };
         match role.fill {
-            color if color == NEUTRAL20.fill => DARK_HEADER,
-            color if color == SECONDARY.fill => DARK_SECONDARY,
-            color if color == DISABLED.fill => DARK_DISABLED,
-            color if color == NEUTRAL80.fill => DARK_PANEL,
-            color if color == NEUTRAL.fill => DARK_NEUTRAL,
-            color if color == MENU_ITEM.fill => DARK_ITEM,
+            color if color == current(NEUTRAL20).fill => DARK_HEADER,
+            color if color == current(SECONDARY).fill => DARK_SECONDARY,
+            color if color == current(DISABLED).fill => DARK_DISABLED,
+            color if color == current(NEUTRAL80).fill => DARK_PANEL,
+            color if color == current(NEUTRAL).fill => DARK_NEUTRAL,
+            color if color == current(MENU_ITEM).fill => DARK_ITEM,
             _ => role,
         }
     }
 
     /// Dims scenery while preserving the overlay tint.
     pub fn backdrop(self, mut color: Rgba) -> Rgba {
-        if self == Self::Dark && color[3] > 0 {
+        if self.is_dark() && color[3] > 0 {
             let visible = u16::from(255 - color[3]) * DARK_BACKDROP_VISIBILITY_PERCENT / 100;
             color[3] = 255 - visible as u8;
         }
@@ -104,23 +138,33 @@ impl Appearance {
     }
 
     /// Maps solid surfaces while retaining their original opacity.
-    pub fn surface(self, color: Rgba) -> Rgba {
-        if self == Self::Default {
+    pub fn surface(self, mut color: Rgba) -> Rgba {
+        let current = |of: Rgba| {
+            if self.is_classic() {
+                classic::solid(of)
+            } else {
+                of
+            }
+        };
+        if self.is_classic() {
+            color = classic::solid(color);
+        }
+        if !self.is_dark() {
             return color;
         }
         let alpha = color[3];
         let rgb = [color[0], color[1], color[2], 255];
         let target = match rgb {
-            c if c == NEUTRAL20.fill => DARK_HEADER.fill,
-            c if c == NEUTRAL20.hovered => DARK_HEADER.hovered,
-            c if c == SECONDARY.fill => DARK_SECONDARY.fill,
-            c if c == DISABLED.fill => DARK_DISABLED.fill,
-            c if c == DISABLED.shadow => DARK_DISABLED.shadow,
-            c if c == NEUTRAL80.fill => DARK_PANEL.fill,
-            c if c == NEUTRAL.fill => DARK_NEUTRAL.fill,
-            c if c == NEUTRAL.hovered => DARK_NEUTRAL.hovered,
-            c if c == NEUTRAL90 => DARK_PANEL.shadow,
-            c if c == BORDER => DARK_PANEL.border,
+            c if c == current(NEUTRAL20.fill) => DARK_HEADER.fill,
+            c if c == current(NEUTRAL20.hovered) => DARK_HEADER.hovered,
+            c if c == current(SECONDARY.fill) => DARK_SECONDARY.fill,
+            c if c == current(DISABLED.fill) => DARK_DISABLED.fill,
+            c if c == current(DISABLED.shadow) => DARK_DISABLED.shadow,
+            c if c == current(NEUTRAL80.fill) => DARK_PANEL.fill,
+            c if c == current(NEUTRAL.fill) => DARK_NEUTRAL.fill,
+            c if c == current(NEUTRAL.hovered) => DARK_NEUTRAL.hovered,
+            c if c == current(NEUTRAL90) => DARK_PANEL.shadow,
+            c if c == current(BORDER) => DARK_PANEL.border,
             _ => rgb,
         };
         [target[0], target[1], target[2], alpha]
@@ -128,7 +172,7 @@ impl Appearance {
 
     /// Keeps foreground text readable on the selected appearance.
     pub fn ink(self, color: Rgba) -> Rgba {
-        if self == Self::Default {
+        if !self.is_dark() {
             return color;
         }
         let target = match [color[0], color[1], color[2], 255] {

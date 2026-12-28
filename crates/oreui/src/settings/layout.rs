@@ -38,8 +38,8 @@ pub(super) struct Frame {
 }
 
 impl Frame {
-    pub(super) fn new(rem: f32, size: [f32; 2]) -> Self {
-        let floating = size[0] >= 100.0 * rem && size[1] >= 60.0 * rem;
+    pub(super) fn new(rem: f32, size: [f32; 2], classic: bool) -> Self {
+        let floating = !classic && size[0] >= 100.0 * rem && size[1] >= 60.0 * rem;
         let bounds = if floating {
             let width = (size[0] - 10.0 * rem).min(120.0 * rem);
             let left = (size[0] - width) * 0.5;

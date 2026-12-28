@@ -2,6 +2,7 @@
 
 mod account_icon;
 mod button;
+mod cards;
 pub(super) mod controls;
 mod gui_scale;
 mod labels;
@@ -163,7 +164,7 @@ fn draw_fitted(
     let screen_focus =
         canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, size[0], size[1]], None, true)?;
     canvas.focus_delegate(None, Some(focus::CONTENT));
-    let frame = layout::Frame::new(canvas.rem, size);
+    let frame = layout::Frame::new(canvas.rem, size, canvas.appearance.is_classic());
     if frame.floating {
         widgets::panel(canvas, frame.bounds)?;
     }
@@ -466,7 +467,7 @@ fn header(
     let pixel = canvas.r(EDGE);
     let [x, y] = [canvas.r(2.0), height * 0.5];
     let glyph = [x, y - canvas.r(0.7), x + canvas.r(0.8), y + canvas.r(0.7)];
-    let native = if canvas.appearance == theme::Appearance::Dark {
+    let native = if canvas.appearance.is_dark() {
         canvas.masked_sprite(CHEVRON_LEFT_IMAGE, glyph, role.text)?
     } else {
         canvas.sprite(CHEVRON_LEFT_IMAGE, glyph, [255; 4])?

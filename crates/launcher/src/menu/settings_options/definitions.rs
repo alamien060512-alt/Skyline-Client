@@ -644,6 +644,8 @@ settings! {
         [(SettingPanel::VideoHud, 7)], [SettingsGroup::Video], None, None;
     OreuiDarkMode => "oreui_dark_mode", toggle("options.oreuiDarkMode", false),
         [(SettingPanel::Appearance, 0)], [SettingsGroup::Video], None, None;
+    ClassicMenus => "classic_menus", toggle("options.classicMenus", false),
+        [(SettingPanel::Appearance, 6)], [SettingsGroup::Video], None, None;
     F5SelfVisuals => "f5_self_visuals", toggle("options.f5SelfVisuals", false),
         [(SettingPanel::Appearance, 4)], [SettingsGroup::Video], None, Some("options.f5SelfVisuals.name");
     ShowOtherPlayerCosmetics => "show_other_player_cosmetics", toggle("options.showOtherPlayerCosmetics", ui::DEFAULT_SHOW_OTHER_PLAYER_COSMETICS),

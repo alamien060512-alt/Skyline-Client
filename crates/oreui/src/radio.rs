@@ -66,7 +66,7 @@ pub(super) fn draw(
             ([-0.4, 0.0, 0.0, 0.4], theme::NEUTRAL20.fill),
             ([0.0, 0.0, 0.4, 0.4], theme::SECONDARY.fill),
         ] {
-            let color = if square.canvas.appearance == theme::Appearance::Dark {
+            let color = if square.canvas.appearance.is_dark() {
                 theme::TEXT
             } else {
                 color

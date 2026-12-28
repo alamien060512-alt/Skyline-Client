@@ -108,6 +108,8 @@ pub struct OreUiScreen {
     pub originals: Option<Arc<Originals>>,
     pub look: Look,
     pub dark_mode: bool,
+    /// Whether screens keep the previous square look.
+    pub classic: bool,
     extra_large_ui: bool,
     pub transitions: Transitions,
     /// Search scrolling and shader-option help retained between settings frames.

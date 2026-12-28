@@ -536,6 +536,7 @@ impl UiPresentationRuntime {
                 .oreui
                 .configure_accessibility(&view.settings_options);
             self.screens.oreui.dark_mode = view.settings_options.oreui_dark_mode();
+            self.screens.oreui.classic = view.settings_options.classic_menus();
             self.screens
                 .oreui
                 .transitions

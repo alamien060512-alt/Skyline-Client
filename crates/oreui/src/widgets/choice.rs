@@ -68,6 +68,16 @@ pub(in super::super) fn choice(
             motion.selected,
         ),
     )?;
+    if canvas.appearance.is_classic() {
+        let [top, bottom] = std::array::from_fn(|index| {
+            mix(
+                role.specular[index],
+                role.specular_hovered[index],
+                motion.hover * (1.0 - motion.selected),
+            )
+        });
+        canvas.specular(face, top, bottom)?;
+    }
     let padding = canvas.r(CHOICE_PADDING);
     let width = (b[2] - b[0] - padding * 2.0).max(1.0);
     let height = canvas.measure_height(label, width, BODY)?;

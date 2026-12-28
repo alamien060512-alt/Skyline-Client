@@ -340,6 +340,9 @@ impl<'a> Canvas<'a> {
         radius: f32,
         color: Rgba,
     ) -> Result<(), PaintError> {
+        if self.appearance.is_classic() {
+            return self.fill(b, color);
+        }
         let radius = self
             .r(radius.max(0.0))
             .min((b[2] - b[0]) * 0.5)
