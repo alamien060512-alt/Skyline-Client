@@ -574,7 +574,7 @@ closes_when = "Indices are bounded, EGL failures recover, and the reporting Adre
 
 [[gap]]
 id = "rendering-gles-linear-varyings"
-kind = "approximation"
+kind = "provisional"
 paths = ["crates/render/src/shaderpack/pipelines/portable.rs"]
 summary = "OpenGL ES has no noperspective, so shader packs interpolate those varyings with perspective there, which differs on geometry that is not fullscreen."
 closes_when = "Those varyings are emulated on GLES."
