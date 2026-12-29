@@ -581,10 +581,10 @@ closes_when = "Those varyings are emulated on GLES."
 
 [[gap]]
 id = "rendering-android-model-corners"
-kind = "unverified"
+kind = "unmeasured"
 paths = ["crates/render/src/model.wesl", "crates/render/src/chunk/pipeline/layouts/descriptors.rs"]
-summary = "Android decodes all four model corners per vertex to avoid wrong block shapes seen on Adreno 825; unverified on a phone and unmeasured for cost."
-closes_when = "Stairs, fences and torches draw correctly on the phone at an unchanged frame rate."
+summary = "Android decodes all four model corners per vertex, which fixed wrong block shapes on an Adreno 825 phone; its frame cost is unmeasured."
+closes_when = "Frame time on a phone is compared with the single-corner decode."
 
 [[gap]]
 id = "rendering-android-api-fallback"
