@@ -129,6 +129,8 @@ pub enum PlayerSkinUnavailable {
     InvalidDimensions,
     InvalidByteLength,
     RetainedBudgetExceeded,
+    /// The player asked to see only trusted skins and this one is not.
+    Untrusted,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

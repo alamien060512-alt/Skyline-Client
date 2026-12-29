@@ -12,6 +12,7 @@ mod local_player_facts;
 pub mod server_position;
 pub mod sub_chunk_requests;
 mod timing;
+mod trusted_skins;
 pub mod ui_read;
 
 pub use block_cracks::{ActiveBlockCrack, BlockCrackSnapshot, BlockCrackStatus};
@@ -41,6 +42,7 @@ pub use item::{
 };
 pub use server_position::{ResolvedServerPosition, SAFE_SERVER_HEIGHT};
 pub use timing::{Observed, Presented};
+pub use trusted_skins::set_trusted_skins_only;
 
 mod authority;
 pub use authority::{

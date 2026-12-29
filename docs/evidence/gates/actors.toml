@@ -986,3 +986,10 @@ kind = "defect"
 paths = ["core/cinnabarapi", "crates/launcher-host/src/cosmetics.rs"]
 summary = "Payments and moderation are not implemented."
 closes_when = "Both ship."
+
+[[gap]]
+id = "actors-trusted-skins-only"
+kind = "unverified"
+paths = ["crates/client-world/src/trusted_skins.rs"]
+summary = "Only Allow Trusted Skins hides untrusted skins from the next join on; which skin retail Bedrock draws instead and when it applies are unverified."
+closes_when = "Both match the retail client."

@@ -1,4 +1,5 @@
 use super::{ActorApplyResult, ActorStore, PlayerSkin, retained_skin_bytes};
+use protocol::PlayerSkinUnavailable;
 
 impl ActorStore {
     /// Replaces only a known player's appearance, preserving the roster and retained-byte budget.
@@ -15,6 +16,10 @@ impl ActorStore {
         else {
             return ActorApplyResult::MissingActor;
         };
+        // A later change must not bring back a skin the player chose not to see.
+        if profile.skin == PlayerSkin::Unavailable(PlayerSkinUnavailable::Untrusted) {
+            return ActorApplyResult::Updated;
+        }
         if matches!(skin, PlayerSkin::Unavailable(_)) {
             return ActorApplyResult::CapacityRejected;
         }

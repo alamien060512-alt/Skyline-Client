@@ -580,6 +580,13 @@ summary = "OpenGL ES has no noperspective, so shader packs interpolate those var
 closes_when = "Those varyings are emulated on GLES."
 
 [[gap]]
+id = "rendering-android-model-corners"
+kind = "unverified"
+paths = ["crates/render/src/model.wesl", "crates/render/src/chunk/pipeline/layouts/descriptors.rs"]
+summary = "Android decodes all four model corners per vertex to avoid wrong block shapes seen on Adreno 825; unverified on a phone and unmeasured for cost."
+closes_when = "Stairs, fences and torches draw correctly on the phone at an unchanged frame rate."
+
+[[gap]]
 id = "rendering-android-api-fallback"
 kind = "unverified"
 paths = ["crates/launcher/src/graphics_backend.rs", "crates/launcher-host/src/renderer_startup/recovery.rs"]

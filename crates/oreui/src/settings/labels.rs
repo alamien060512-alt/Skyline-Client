@@ -76,6 +76,8 @@ impl Content<'_, '_> {
             "Draw places you have already explored past Far Terrain, down to one height per few chunks. Needs Far Terrain.".to_owned()
         } else if id == SettingId::RenderResolution {
             launcher::menu::settings_options::render_resolution::DESCRIPTION.to_owned()
+        } else if id == SettingId::TrustedSkinsOnly {
+            "Show a default skin in place of skins the server has not marked trusted. Takes effect the next time you join.".to_owned()
         } else if id == SettingId::GraphicsApi {
             "Restart required. Auto checks driver stability before choosing an API. WGPU_BACKEND takes priority over this setting.".to_owned()
         } else if id == SettingId::FastTerrainTest {
