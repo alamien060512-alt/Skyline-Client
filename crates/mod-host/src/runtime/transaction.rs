@@ -23,6 +23,7 @@ impl State {
             files: self.files.transaction(),
             pending: None,
             writes: 0,
+            log_lines: 0,
             grants: self.grants.clone(),
             environment: Default::default(),
             motion: output_lifecycle::Movement {
@@ -69,6 +70,7 @@ impl State {
         let state = self;
         state.writes = 0;
         state.environment.begin_callback();
+        state.log_lines = 0;
         state.gameplay_reads = 0;
         state.camera_writes = 0;
         state.player_state.begin_callback();
@@ -113,6 +115,7 @@ impl State {
             files,
             pending,
             writes: _,
+            log_lines: _,
             grants: _,
             environment,
             motion,

@@ -70,6 +70,7 @@ mod inventory;
 #[path = "item_use.rs"]
 mod item_use;
 mod loading;
+mod log_host;
 #[path = "masks.rs"]
 mod masks;
 mod packet_link;
@@ -106,6 +107,8 @@ pub(crate) struct State {
     files: files_host::FilesState,
     pending: Option<String>,
     writes: u32,
+    /// Lines this callback has logged.
+    log_lines: u32,
     pub(crate) grants: ModGrants,
     environment: output_lifecycle::Environment,
     motion: output_lifecycle::Movement,
@@ -163,6 +166,7 @@ impl State {
             files: Default::default(),
             pending: None,
             writes: 0,
+            log_lines: 0,
             grants,
             environment: Default::default(),
             motion: Default::default(),

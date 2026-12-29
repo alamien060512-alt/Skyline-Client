@@ -32,6 +32,7 @@ impl State {
             files: _,
             pending: _,
             writes: _,
+            log_lines: _,
             grants: _,
             environment,
             motion,

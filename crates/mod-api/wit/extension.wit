@@ -980,6 +980,16 @@ interface events {
     poll: func() -> list<cue>;
 }
 
+/// Lines a mod writes to the client's log, for its developer to see what it is doing.
+/// Grants: None; a line only reaches the local log.
+interface log {
+    /// How serious a line is.
+    enum level { info, warning, error }
+    /// Writes one line, cut at `MAX_LOG_BYTES`, with control characters shown as spaces.
+    /// Lines past `MAX_LOG_LINES` in one callback are dropped.
+    write: func(level: level, message: string);
+}
+
 /// Local custom rendering: sandboxed WGSL post-process passes and bounded world-space primitives.
 /// Grants: `render` or `world_draw` for primitives; `render` or `render_post` for post passes; `render_depth` additionally for scene depth.
 interface render {
@@ -1497,6 +1507,7 @@ world extension {
     import environment;
     import gameplay;
     import events;
+    import log;
     import panel;
     import settings;
     import files;

@@ -37,6 +37,7 @@
 - [Inventory](reference/inventory.md)
 - [Item use](reference/item-use.md)
 - [Local terrain](reference/local-terrain.md)
+- [Log](reference/log.md)
 - [Packet clock](reference/packet-clock.md)
 - [Packet link](reference/packet-link.md)
 - [Packet relay](reference/packet-relay.md)

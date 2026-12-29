@@ -52,6 +52,7 @@ mod gui_scale;
 mod handlers;
 mod hud_surface;
 mod item_use;
+mod log;
 mod native_editing;
 mod player_state;
 mod prepared_settings;
