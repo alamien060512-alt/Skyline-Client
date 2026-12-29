@@ -612,6 +612,8 @@ settings! {
         [(SettingPanel::ModUpdates, 1)], [], None, None;
     FilterProfanity => "filter_profanity", toggle("options.filterProfanity", false),
         [(SettingPanel::General, 0)], [], None, Some("options.filterProfanity.name");
+    TrustedSkinsOnly => "trusted_skins_only", toggle("Only Allow Trusted Skins", false),
+        [(SettingPanel::General, 1)], [], None, None;
     PauseMenuOnFocusLost => "pause_menu_on_focus_lost", toggle("options.pauseMenuOnFocusLost", false),
         [(SettingPanel::GeneralPause, 0)], [], None, None;
     RecordReplays => "record_replays", toggle("Background recording", false),

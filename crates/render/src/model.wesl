@@ -476,13 +476,39 @@ fn model_ambient_occlusion(light_sample: u32, material_flags: u32) -> f32 {
     return material_ambient_occlusion(light_ao_factor((light_sample >> 8u) & 7u), material_flags);
 }
 
+// Android's vertex stage gets corners wrong when it decodes them by the vertex's own index; the
+// shader-pack kernel, which names all four, does not. So name all four and pick one.
+@if(CONSTANT_CORNERS)
+fn model_vertex_position(quad: ModelQuad, corner: u32) -> vec3<f32> {
+    let first = select(model_corner_position(quad, 0u), model_corner_position(quad, 1u), (corner & 1u) != 0u);
+    let last = select(model_corner_position(quad, 2u), model_corner_position(quad, 3u), (corner & 1u) != 0u);
+    return select(first, last, (corner & 2u) != 0u);
+}
+
+@if(!CONSTANT_CORNERS)
+fn model_vertex_position(quad: ModelQuad, corner: u32) -> vec3<f32> {
+    return model_corner_position(quad, corner);
+}
+
+@if(CONSTANT_CORNERS)
+fn model_vertex_uv(quad: ModelQuad, material: MaterialGpu, corner: u32) -> vec2<f32> {
+    let first = select(model_corner_uv(quad, material, 0u), model_corner_uv(quad, material, 1u), (corner & 1u) != 0u);
+    let last = select(model_corner_uv(quad, material, 2u), model_corner_uv(quad, material, 3u), (corner & 1u) != 0u);
+    return select(first, last, (corner & 2u) != 0u);
+}
+
+@if(!CONSTANT_CORNERS)
+fn model_vertex_uv(quad: ModelQuad, material: MaterialGpu, corner: u32) -> vec2<f32> {
+    return model_corner_uv(quad, material, corner);
+}
+
 fn model_vertex(vertex_index: u32, instance_index: u32) -> VertexOutput {
     let corner = vertex_index & 3u;
     let quad = model_quad(instance_index, vertex_index / 4u);
     if (quad.valid == 0u) {
         return invisible_vertex();
     }
-    let template_position = model_corner_position(quad, corner);
+    let template_position = model_vertex_position(quad, corner);
     let block_position = quad.block_position;
     let local_position = block_position + template_position;
     let quad_flags = quad.quad_flags;
@@ -495,7 +521,7 @@ fn model_vertex(vertex_index: u32, instance_index: u32) -> VertexOutput {
     let world = vec3<f32>(quad.chunk_origin.xyz) + local_position;
     let camera_offset = section_camera_offset(quad.chunk_origin.xyz, local_position, view.world_position);
     out.clip_position = camera_offset_clip(view.clip_from_world, view.clip_from_view[3], camera_offset);
-    out.uv = model_corner_uv(quad, material, corner);
+    out.uv = model_vertex_uv(quad, material, corner);
     out.textures.x = frame.current;
     out.normal = model_quad_normal(quad);
     out.material_flags = material.flags;

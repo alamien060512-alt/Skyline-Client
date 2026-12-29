@@ -316,6 +316,12 @@ fn login_settings(
     input: Option<&client_state::SemanticInputSnapshot>,
 ) -> protocol::LoginSettings {
     let physical_memory_bytes = launcher_host::memory::physical_bytes();
+    client_world::set_trusted_skins_only(
+        menu.settings_snapshot()
+            .0
+            .value(SettingId::TrustedSkinsOnly)
+            != 0,
+    );
     protocol::LoginSettings {
         server_address: String::new(),
         language_code: pack_runtime::pack_language::active_language_code(),

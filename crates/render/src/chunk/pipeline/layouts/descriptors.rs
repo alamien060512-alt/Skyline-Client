@@ -77,6 +77,12 @@ pub(in crate::chunk) fn build(compact: bool, tint_cache: bool) -> [RenderPipelin
         .expect("model fragment")
         .entry_point = Some("fragment".into());
     model_descriptor.primitive.cull_mode = None;
+    if cfg!(target_os = "android") {
+        model_descriptor
+            .vertex
+            .shader_defs
+            .push("CONSTANT_CORNERS".into());
+    }
     // Single-sided opaque cube runs: hardware culling replaces both fragment discards.
     let mut solid_descriptor = descriptor.clone();
     solid_descriptor.label = Some("packed solid chunk pipeline".into());

@@ -725,6 +725,8 @@ pub(crate) fn stores(reflection: &ProgramReflection) -> bool {
         || reflection.storage_buffers.iter().any(|b| !b.read_only)
 }
 
+mod portable;
+
 /// Shader modules of a program's stages in reflection entry-point order.
 pub(crate) fn shader_modules(
     device: &Device,
@@ -751,9 +753,19 @@ pub(crate) fn shader_modules(
 /// Creates an installed pack module with wgpu's complete runtime checks, including loop bounding.
 pub(crate) fn pack_shader_module(
     device: &Device,
-    desc: wgpu::ShaderModuleDescriptor<'_>,
+    mut desc: wgpu::ShaderModuleDescriptor<'_>,
 ) -> wgpu::ShaderModule {
+    if lacks_linear_interpolation(&device.adapter_info())
+        && let wgpu::ShaderSource::Naga(module) = &mut desc.source
+    {
+        portable::interpolate_with_perspective(module.to_mut());
+    }
     device.create_shader_module(desc)
+}
+
+/// OpenGL ES has no `noperspective`, unlike desktop OpenGL.
+fn lacks_linear_interpolation(info: &wgpu::AdapterInfo) -> bool {
+    info.backend == wgpu::Backend::Gl && info.driver_info.starts_with("OpenGL ES")
 }
 
 /// Captures the validation and internal errors the device raises between [`Self::push`] and

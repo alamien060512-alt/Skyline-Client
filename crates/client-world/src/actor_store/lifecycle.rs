@@ -1,4 +1,5 @@
 use super::*;
+use crate::trusted_skins;
 use protocol_ids::Attribute;
 mod removal;
 mod spawn;
@@ -721,7 +722,11 @@ impl ActorStore {
                                     username: username.clone(),
                                     verified: *verified,
                                     xuid: xuid.clone(),
-                                    skin: skin.clone(),
+                                    skin: trusted_skins::shown(
+                                        skin,
+                                        *verified,
+                                        self.local_uuid == Some(*uuid),
+                                    ),
                                 },
                                 spawned.as_ref(),
                             );
