@@ -100,7 +100,11 @@ fn texture_set_surfaces_reach_sparse_pbr_pages_keyed_by_overlay_textures() {
     let applied = assets::RuntimeAssets::diagnostic()
         .with_block_overlay(1, &compiled(&view).overlay)
         .unwrap();
-    assert!(applied.server_enhanced().is_some());
+    let textures = render_scene::ChunkTextureAssets::new(std::sync::Arc::new(applied));
+    assert!(
+        textures.enhanced().is_some(),
+        "shader packs are given the maps"
+    );
 }
 
 #[test]

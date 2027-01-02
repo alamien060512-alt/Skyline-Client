@@ -13,10 +13,6 @@ use resource_pack::LayeredPackView;
 
 use super::Builder;
 
-/// Whether this build decodes server texture-set surfaces. No renderer is given them yet, so
-/// only tests do, which keeps the CPU path covered.
-pub(super) const DECODE_SERVER_SURFACES: bool = cfg!(any(test, feature = "test-support"));
-
 #[cfg(any(test, feature = "test-support"))]
 thread_local! {
     /// Caps the surface budget for the current test thread, to exercise exhaustion.
@@ -35,10 +31,7 @@ pub(super) struct PbrCandidates {
 impl PbrCandidates {
     /// Records the overlay texture `texture` as the colour of the texture set at `path`.
     pub(super) fn record(&mut self, texture: TextureRef, path: &str, tint: Option<[u8; 3]>) {
-        if DECODE_SERVER_SURFACES
-            && let std::collections::btree_map::Entry::Vacant(entry) =
-                self.sets.entry(texture.raw())
-        {
+        if let std::collections::btree_map::Entry::Vacant(entry) = self.sets.entry(texture.raw()) {
             entry.insert((path.to_owned(), tint));
             self.recorded.push(texture.raw());
         }

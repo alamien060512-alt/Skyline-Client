@@ -317,8 +317,15 @@ closes_when = "A change applies as native applies it."
 id = "rendering-pbr-surface-budget"
 kind = "defect"
 paths = ["crates/block-overlay/src/compiler/pbr.rs"]
-summary = "Server texture-set surface layers past the overlay's terrain byte or page budget are dropped and draw colour only; the budget is not a verified native limit and no renderer reads the layers yet."
-closes_when = "Layers defer or stream instead of dropping, and a renderer reads them."
+summary = "Server texture-set surface layers past the overlay's terrain byte or page budget are dropped and draw colour only; the budget is not a verified native limit."
+closes_when = "Layers defer or stream instead of dropping."
+
+[[gap]]
+id = "rendering-pbr-shaderpack-only"
+kind = "unmeasured"
+paths = ["crates/block-overlay/src/compiler/pbr.rs", "crates/render-scene/src/chunk/textures.rs"]
+summary = "RTX pack normal and material maps reach only shader packs, with no ray tracing or Vibrant Visuals lighting; they are decoded even with shaders off, and their load time, memory and look on real packs are unmeasured."
+closes_when = "A real RTX pack is checked on Windows and Android with its load time and memory measured."
 
 [[gap]]
 id = "rendering-stencil-state"

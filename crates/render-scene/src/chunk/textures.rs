@@ -24,19 +24,16 @@ impl Default for ChunkTextureAssets {
 
 impl ChunkTextureAssets {
     #[must_use]
-    pub const fn new(assets: Arc<RuntimeAssets>) -> Self {
-        Self {
-            assets,
-            enhanced: None,
-            revision: 0,
-        }
+    pub fn new(assets: Arc<RuntimeAssets>) -> Self {
+        Self::with_revision(assets, 0)
     }
 
     #[must_use]
-    pub const fn with_revision(assets: Arc<RuntimeAssets>, revision: u64) -> Self {
+    pub fn with_revision(assets: Arc<RuntimeAssets>, revision: u64) -> Self {
+        let enhanced = assets.server_enhanced().cloned();
         Self {
             assets,
-            enhanced: None,
+            enhanced,
             revision,
         }
     }
